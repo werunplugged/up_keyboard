@@ -21,6 +21,7 @@ import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.settings.SettingsDestination
 import helium314.keyboard.settings.dialogs.ThreeButtonAlertDialog
 import helium314.keyboard.settings.screens.gesturedata.END_DATE_EPOCH_MILLIS
+import helium314.keyboard.settings.screens.gesturedata.GESTURE_DATA_GATHERING_AVAILABLE
 import helium314.keyboard.settings.screens.gesturedata.TWO_WEEKS_IN_MILLIS
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
@@ -52,6 +53,7 @@ object GestureDataGatheringSettings {
         dictTestImeOption == editorInfo.privateImeOptions && gestureDataActiveFacilitator != null
 
     fun isBackgroundGatheringEnabled(prefs: SharedPreferences): Boolean {
+        if (!GESTURE_DATA_GATHERING_AVAILABLE) return false
         if (!prefs.getBoolean(PREF_BACKGROUND_GATHERING_ENABLED, false)) return false
         val disabledBefore = prefs.getLong(PREF_BACKGROUND_DISABLED_BEFORE_TIME_MILLIS, 0L)
         if (disabledBefore > SystemClock.elapsedRealtime() + 5 * 60 * 1000L) {
@@ -78,7 +80,8 @@ object GestureDataGatheringSettings {
         else ToolbarKey.BACKGROUND_GATHERING.name !in it
     }.joinToString(Separators.ENTRY)
 
-    fun hasBackgroundGatheringPref(prefs: SharedPreferences) = prefs.contains(PREF_BACKGROUND_GATHERING_ENABLED)
+    fun hasBackgroundGatheringPref(prefs: SharedPreferences) =
+        GESTURE_DATA_GATHERING_AVAILABLE && prefs.contains(PREF_BACKGROUND_GATHERING_ENABLED)
 
     fun addWordExclusion(context: Context, exclusion: String) {
         setWordExclusions(context, getWordExclusions(context) + exclusion)
@@ -226,6 +229,7 @@ object GestureDataGatheringSettings {
 
     /** shows a toast notification if we're close to the end of the data gathering phase (at most once per 24 hours, only if there is non-exported data) */
     fun showEndNotificationIfNecessary(context: Context) {
+        if (!GESTURE_DATA_GATHERING_AVAILABLE) return
         val now = System.currentTimeMillis()
         if (now < END_DATE_EPOCH_MILLIS - TWO_WEEKS_IN_MILLIS) return
         val lastShown = context.prefs().getLong(PREF_END_NOTIFICATION_LAST_SHOWN, 0)

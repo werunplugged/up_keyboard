@@ -612,9 +612,6 @@ private fun BottomBar(hasWords: Boolean, onDeleted: () -> Unit) {
             append("• ")
             appendLink("YouTube", Links.GESTURE_DATA_VIDEO_YOUTUBE)
             appendLine()
-            append("• ")
-            appendLink("HeliBoard wiki", Links.GESTURE_DATA_WIKI)
-            appendLine()
             appendLine()
 
             appendLine(stringResource(R.string.background_gesture_data_links))
@@ -623,9 +620,6 @@ private fun BottomBar(hasWords: Boolean, onDeleted: () -> Unit) {
             appendLine()
             append("• ")
             appendLink("YouTube", Links.BACKGROUND_GESTURE_DATA_VIDEO_YOUTUBE)
-            appendLine()
-            append("• ")
-            appendLink("HeliBoard wiki", Links.BACKGROUND_GESTURE_DATA_WIKI)
             appendLine()
             appendLine()
 
@@ -763,6 +757,9 @@ private fun <T> List<Pair<T, Double>>.searchFirstExceedingScore(scoreToExceed: D
 
 // background gathering will end and code will be removed
 // active gathering might remain in some special mode for debugging purpose
+/** UP Keyboard: the gathered data is meant to be mailed to the HeliBoard project, so we don't offer or run this feature */
+const val GESTURE_DATA_GATHERING_AVAILABLE = false
+
 const val END_DATE_EPOCH_MILLIS = 1798758000000L // Jan 1st 2027
 const val TWO_WEEKS_IN_MILLIS = 14L * 24 * 3600 * 1000
 

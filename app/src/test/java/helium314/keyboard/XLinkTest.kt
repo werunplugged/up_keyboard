@@ -63,9 +63,7 @@ class XLinkTest { // Without the X, SubtypeTests fail with ClassCastException. W
     }
 
     @Test fun otherLinks() {
-        listOf(Links.LICENSE, Links.LAYOUT_WIKI_URL, Links.WIKI_URL).forEach {
-            checkLink(it)
-        }
+        checkLink(Links.LICENSE)
     }
 
     private fun checkLink(link: String) {

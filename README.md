@@ -11,7 +11,6 @@ Like its predecessor, UP Keyboard does not use internet permission and operates 
 - [Building and Versions](#building-and-versions)
 - [Contributing](#contributing-)
    * [Reporting Issues](#reporting-issues)
-   * [Translations](#translations)
    * [To Community Creation](#to-community)
    * [Code Contribution](CONTRIBUTING.md)
 - [License](#license)
@@ -52,7 +51,7 @@ UP Keyboard builds upon HeliBoard with the following major enhancements:
     <li>can follow the system's day/night setting on Android 10+ (and on some versions of Android 9)</li>
     <li>can follow dynamic colors for Android 12+</li>
   </ul>
-  <li>Customize keyboard <a href="https://github.com/Helium314/HeliBoard/blob/main/layouts.md">layouts</a> (only available when disabling <i>use system languages</i>)</li>
+  <li>Customize keyboard <a href="layouts.md">layouts</a> (only available when disabling <i>use system languages</i>)</li>
   <li>Customize special layouts, like symbols, number,  or functional key layout</li>
   <li>Multilingual typing</li>
   <li>Glide typing (<i>only with closed source library</i> ☹️)</li>
@@ -66,8 +65,6 @@ UP Keyboard builds upon HeliBoard with the following major enhancements:
   <li>Number pad</li>
   <li>Backup and restore your settings and learned word / history data</li>
 </ul>
-
-For more information about HeliBoard's core features, including FAQ and detailed documentation, please visit the [HeliBoard wiki](https://github.com/Helium314/HeliBoard/wiki)
 
 # Building and Versions
 
@@ -99,31 +96,7 @@ UP Keyboard is a fork of HeliBoard with Unplugged-specific enhancements. We welc
 
 ## Reporting Issues
 
-Whether you encountered a bug, or want to see a new feature in UP Keyboard, you can contribute to the project. Your help is always welcome!
-
-**For UP Keyboard specific features** (voice recognition, Unplugged-specific improvements):
-- Please open issues in this repository
-
-**For core keyboard functionality** inherited from HeliBoard:
-- Consider reporting to the [upstream HeliBoard project](https://github.com/Helium314/HeliBoard/issues) so all users can benefit
-
-Before opening a new issue, be sure to check the following:
- - **Does the issue already exist?** Make sure a similar issue has not been reported by browsing existing issues. Please search open and closed issues.
- - **Is the issue still relevant?** Make sure your issue is not already fixed in the latest version.
- - **Is it a single topic?** If you want to suggest multiple things, open multiple issues.
- - **Did you use the issue template?** It is important to make life of our kind contributors easier by avoiding issues that miss key information to their resolution.
-
-Note that issues that ignore part of the issue template will likely get treated with very low priority, as often they are needlessly hard to read or understand (e.g. huge screenshots, not providing a proper description, or addressing multiple topics). Blatant violation of the guidelines may result in the issue getting closed.
-
-If you're interested, you can read the following useful text about effective bug reporting (a bit longer read): https://www.chiark.greenend.org.uk/~sgtatham/bugs.html
-
-## Translations
-Translations can be added using [Weblate](https://translate.codeberg.org/projects/heliboard/). You will need an account to update translations and add languages. Add the language you want to translate to in Languages -> Manage translated languages in the top menu bar.
-Updating translations in a PR will not be accepted, as it may cause conflicts with Weblate translations.
-
-Some notes on translations
-* when translating metadata, translating the changelogs is rather useless. It's available as it was requested by translators.
-* the `hidden_features_message` is horrible to translate with Weblate, and serves little benefit as it's just a copy of what's already in the wiki: https://github.com/Helium314/HeliBoard/wiki/Hidden-functionality. It's been made available in the app on user request/contribution.
+Please report bugs and request features through the Unplugged support app.
 
 ## To Community
 You can share your themes, layouts and dictionaries with other people:
@@ -135,7 +108,6 @@ You can share your themes, layouts and dictionaries with other people:
   * first you will need a wordlist, as described [here](https://codeberg.org/Helium314/aosp-dictionaries/src/branch/main/wordlists/sample.combined) and in the repository readme
   * the you need to compile the dictionary using [external tools](https://github.com/remi0s/aosp-dictionary-tools)
   * the resulting file (and ideally the wordlist too) can be shared with other users
-  * note that there will not be any further dictionaries added to this app, but you can add dictionaries to the [dictionaries repository](https://codeberg.org/Helium314/aosp-dictionaries)
 
 ## Code Contribution
 See [Contribution Guidelines](CONTRIBUTING.md)
