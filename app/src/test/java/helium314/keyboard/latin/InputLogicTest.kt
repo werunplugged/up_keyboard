@@ -6,6 +6,7 @@ import android.os.Message
 import android.text.InputType
 import android.view.inputmethod.*
 import androidx.core.content.edit
+import helium314.keyboard.ShadowBinaryDictionary
 import helium314.keyboard.ShadowInputMethodManager2
 import helium314.keyboard.ShadowInputMethodService
 import helium314.keyboard.ShadowInputMethodService.Companion.composingEnd
@@ -47,6 +48,7 @@ import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [
+    ShadowBinaryDictionary::class,
     ShadowLocaleManagerCompat::class,
     ShadowInputMethodManager2::class,
     ShadowInputMethodService::class,

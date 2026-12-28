@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 // todo: expand with swipe & touch stuff
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [
+    ShadowBinaryDictionary::class,
     ShadowInputMethodService::class,
     ShadowLooper::class,
 ])

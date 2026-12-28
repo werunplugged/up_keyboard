@@ -19,6 +19,7 @@ import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
 import androidx.core.app.LocaleManagerCompat
 import androidx.core.os.LocaleListCompat
+import com.android.inputmethod.latin.BinaryDictionary
 import com.android.inputmethod.latin.utils.BinaryDictionaryUtils
 import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.DictionaryFacilitatorImpl
@@ -51,6 +52,10 @@ class ShadowInputMethodManager2 : ShadowInputMethodManager() {
         .setSubtypeLocale("en")
         .build()
 }
+
+// native functions do nothing in shadowed classes, so dictionaries are just not loaded
+@Implements(BinaryDictionary::class)
+class ShadowBinaryDictionary
 
 @Implements(BinaryDictionaryUtils::class)
 object ShadowBinaryDictionaryUtils {
