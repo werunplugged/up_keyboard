@@ -167,7 +167,7 @@ public class VoiceInputManager {
         Log.d(TAG, "Canceling voice input");
         
         if (voiceInputView != null) {
-            voiceInputView.stopRecording();
+            voiceInputView.cancel();
         }
         
         hideVoiceInput();

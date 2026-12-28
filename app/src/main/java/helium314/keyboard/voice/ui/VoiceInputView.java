@@ -57,6 +57,10 @@ public class VoiceInputView extends FrameLayout {
 
     // State
     private boolean isProcessing = false;
+    /** true after voice input was canceled until it is started again, late recorder updates, results and errors are ignored */
+    private boolean canceled = false;
+    private AnimatorSet successAnimator;
+    private final Runnable autoStartRunnable = this::startRecording;
     private boolean isRecording = false;
 
     // Recognition parameters
@@ -138,6 +142,10 @@ public class VoiceInputView extends FrameLayout {
             @Override
             public void onUpdateReceived(String message) {
                 handler.post(() -> {
+                    if (canceled) {
+                        Log.d(TAG, "Ignoring recorder update after cancel: " + message);
+                        return;
+                    }
                     if (message.equals(Recorder.MSG_RECORDING)) {
                         Log.d(TAG, "Recording started");
                     } else if (message.equals(Recorder.MSG_RECORDING_DONE)) {
@@ -181,7 +189,7 @@ public class VoiceInputView extends FrameLayout {
             public void onRecognitionError(String error) {
                 handler.post(() -> {
                     Log.e(TAG, "Recognition error: " + error);
-                    showError(error);
+                    if (!canceled) showError(error);
                 });
             }
 
@@ -243,9 +251,11 @@ public class VoiceInputView extends FrameLayout {
 
     public void setAutoStartRecording(boolean autoStart) {
         this.autoStartRecording = autoStart;
+        if (autoStart) canceled = false;
         if (autoStart && !isRecording && !isProcessing) {
             // Start recording after a short delay to allow UI to be ready
-            handler.postDelayed(this::startRecording, 100);
+            handler.removeCallbacks(autoStartRunnable);
+            handler.postDelayed(autoStartRunnable, 100);
         }
     }
 
@@ -308,7 +318,9 @@ public class VoiceInputView extends FrameLayout {
 
                 @Override
                 public void onRecognitionError(String error) {
-                    handler.post(() -> showError(error));
+                    handler.post(() -> {
+                        if (!canceled) showError(error);
+                    });
                 }
 
                 @Override
@@ -375,6 +387,7 @@ public class VoiceInputView extends FrameLayout {
         }
 
         isRecording = true;
+        canceled = false;
 
         // Provide haptic feedback
         Vibrator vibrator = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
@@ -452,6 +465,34 @@ public class VoiceInputView extends FrameLayout {
         }
     }
 
+    /** Stops recording and transcription. The listener will not receive a result or an error. */
+    public void cancel() {
+        handler.removeCallbacks(autoStartRunnable);
+        canceled = true;
+        stopRecording();
+
+        isProcessing = false;
+        if (timeoutRunnable != null) {
+            handler.removeCallbacks(timeoutRunnable);
+            timeoutRunnable = null;
+        }
+        if (recognitionEngine != null) {
+            recognitionEngine.cancelRecognition();
+        }
+        if (successAnimator != null) {
+            // the result is sent when the animation ends
+            successAnimator.removeAllListeners();
+            successAnimator.cancel();
+            successAnimator = null;
+        }
+
+        waveformView.setState(WaveformView.State.IDLE);
+        processingSpinner.setVisibility(View.GONE);
+        successCheckmark.setVisibility(View.GONE);
+        partialTranscriptionText.setText("");
+        partialTranscriptionText.setVisibility(View.GONE);
+    }
+
     private void onRecordingComplete() {
         isRecording = false;
         isProcessing = true;
@@ -504,6 +545,10 @@ public class VoiceInputView extends FrameLayout {
     }
 
     private void showSuccessAndNotify(String text, String language) {
+        if (canceled) {
+            Log.d(TAG, "Ignoring result after cancel");
+            return;
+        }
         isProcessing = false;
 
         // Cancel timeout since we got a result
@@ -544,6 +589,7 @@ public class VoiceInputView extends FrameLayout {
         animatorSet.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
+                successAnimator = null;
                 // In IME mode, commit text and switch automatically
                 if (autoCommitAndSwitch) {
                     commitTextAndSwitch(text);
@@ -555,6 +601,7 @@ public class VoiceInputView extends FrameLayout {
                 }
             }
         });
+        successAnimator = animatorSet;
         animatorSet.start();
 
         statusText.setText(getContext().getString(R.string.voice_success));
