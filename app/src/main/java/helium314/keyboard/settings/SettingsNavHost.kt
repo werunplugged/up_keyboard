@@ -33,6 +33,7 @@ import helium314.keyboard.settings.screens.SecondaryLayoutScreen
 import helium314.keyboard.settings.screens.SubtypeScreen
 import helium314.keyboard.settings.screens.TextCorrectionScreen
 import helium314.keyboard.settings.screens.ToolbarScreen
+import helium314.keyboard.settings.screens.VoiceSettingsScreen
 import helium314.keyboard.settings.screens.gesturedata.GestureDataScreen
 import helium314.keyboard.settings.screens.gesturedata.ReviewScreen
 import kotlinx.coroutines.CoroutineScope
@@ -80,6 +81,7 @@ fun SettingsNavHost(
                 onClickLayouts = { navController.navigate(SettingsDestination.Layouts) },
                 onClickDictionaries = { navController.navigate(SettingsDestination.Dictionaries) },
                 onClickEmojiManagement = { navController.navigate(SettingsDestination.EmojiManagement) },
+                onClickVoice = { navController.navigate(SettingsDestination.Voice) },
                 onClickBack = ::goBack,
             )
         }
@@ -135,6 +137,9 @@ fun SettingsNavHost(
         composable(SettingsDestination.EmojiManagement) {
             EmojiManagementScreen(onClickBack = ::goBack)
         }
+        composable(SettingsDestination.Voice) {
+            VoiceSettingsScreen(onClickBack = ::goBack)
+        }
         composable(SettingsDestination.Colors + "{theme}") {
             ColorsScreen(isNight = false, theme = it.arguments?.getString("theme"), onClickBack = ::goBack)
         }
@@ -170,6 +175,7 @@ object SettingsDestination {
     const val Layouts = "layouts"
     const val Dictionaries = "dictionaries"
     const val EmojiManagement = "emoji_management"
+    const val Voice = "voice"
     val navTarget = MutableStateFlow(Settings)
 
     private val navScope = CoroutineScope(Dispatchers.Default)
