@@ -124,6 +124,24 @@ android {
     }
 }
 
+// The voice models are Git LFS files. Without git-lfs a checkout has only small text pointers instead,
+// and the app would build fine but voice input would not work, so stop release builds in that case.
+val checkVoiceModel = tasks.register("checkVoiceModel") {
+    val voiceDir = layout.projectDirectory.dir("src/main/assets/voice").asFile
+    val models = listOfNotNull(
+        "voice-input-english-39.bin.tflite",
+        if (includeMultilingualVoice) "voice-input-multilingual-244.bin.tflite" else null
+    ).map { voiceDir.resolve(it) }
+    doLast {
+        models.forEach {
+            if (it.length() < 1_000_000)
+                throw GradleException("${it.name} is missing or only a Git LFS pointer. Install git-lfs and run: git lfs pull")
+        }
+    }
+}
+tasks.matching { it.name == "mergeReleaseAssets" || it.name == "mergeNouserlibAssets" }
+    .configureEach { dependsOn(checkVoiceModel) }
+
 dependencies {
     // androidx
     implementation("androidx.core:core-ktx:1.17.0") // 1.18.0 requires minSdk 23

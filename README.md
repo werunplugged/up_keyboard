@@ -8,6 +8,7 @@ Like its predecessor, UP Keyboard does not use internet permission and operates 
 
 - [Key Features (Unplugged Additions)](#key-features-unplugged-additions)
 - [Core Features (Inherited from HeliBoard)](#core-features-inherited-from-heliboard)
+- [Building and Versions](#building-and-versions)
 - [Contributing](#contributing-)
    * [Reporting Issues](#reporting-issues)
    * [Translations](#translations)
@@ -67,6 +68,30 @@ UP Keyboard builds upon HeliBoard with the following major enhancements:
 </ul>
 
 For more information about HeliBoard's core features, including FAQ and detailed documentation, please visit the [HeliBoard wiki](https://github.com/Helium314/HeliBoard/wiki)
+
+# Building and Versions
+
+To build locally you need JDK 17, Android SDK 36, NDK 28.0.13004108 and [Git LFS](https://git-lfs.com) (the voice models are LFS files, run `git lfs pull` if they are missing):
+
+```
+./gradlew :app:assembleDebug
+```
+
+Add `-PincludeMultilingualVoice=true` to include the large multilingual voice model. Without it, voice input works in English only.
+
+## Versions
+Versions are `17.<minor>.<patch>` (major version 17 in all Unplugged apps):
+
+- Development happens on a version branch `v17.<odd minor>.0`, e.g. `v17.1.0`, opened from `main`. Feature branches (`UNP-<ticket>-<title>`) open from it, and their pull requests go back into it, not into `main`. Jenkins numbers these builds itself: the patch is the Jenkins build number, so it can skip numbers.
+- A release is the version branch merged into `main` with the next even minor, e.g. `v17.1.0` is released as `17.2.0`. Set `versionName` in `app/build.gradle.kts` before the merge.
+- The `versionCode` of every Jenkins build is a time in epoch seconds, set by Jenkins and never by hand, so an older build can't be released over a newer one. The `versionCode` in `app/build.gradle.kts` is only for local builds.
+- After merging a new HeliBoard version, raise `UPSTREAM_VERSION_CODE` in `AppUpgrade.kt` to HeliBoard's `versionCode`. Otherwise its settings upgrades don't run.
+
+## Jenkins
+- `main` and version branches build automatically on every push. Version branch builds go to JFrog under `com.unplugged.keyboard/versions/v17.1.0/v17.1.<patch>/prod/`.
+- `UNP-<ticket>-<title>` branches are built by hand: open the branch in Jenkins and use **Build with Parameters**. These builds are not uploaded to JFrog.
+- The release is signed with the Unplugged app key, not with the platform key.
+- The build image comes from the `Dockerfile`. Keep its SDK, build tools and NDK versions in sync with `app/build.gradle.kts`.
 
 # Contributing ❤
 
