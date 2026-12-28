@@ -1,17 +1,21 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.latin
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import helium314.keyboard.compat.isDeviceLocked
 import helium314.keyboard.compat.isUserLocked
 import helium314.keyboard.keyboard.ColorSetting
 import helium314.keyboard.keyboard.KeyboardTheme
+import helium314.keyboard.keyboard.emoji.RecentEmojis
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode.checkAndConvertCode
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.Constants.Separators
 import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
+import helium314.keyboard.latin.common.StringUtils
 import helium314.keyboard.latin.common.encodeBase36
 import helium314.keyboard.latin.database.ClipboardDao
 import helium314.keyboard.latin.settings.Defaults
@@ -22,6 +26,7 @@ import helium314.keyboard.latin.settings.createPrefKeyForBooleanSettings
 import helium314.keyboard.latin.utils.DeviceProtectedUtils
 import helium314.keyboard.latin.utils.DictionaryInfoUtils
 import helium314.keyboard.latin.utils.DictionaryInfoUtils.USER_DICTIONARY_SUFFIX
+import helium314.keyboard.latin.utils.JsonUtils
 import helium314.keyboard.latin.utils.LayoutType
 import helium314.keyboard.latin.utils.LayoutType.Companion.folder
 import helium314.keyboard.latin.utils.LayoutUtilsCustom
@@ -47,6 +52,13 @@ import java.util.EnumMap
 import kotlin.collections.component1
 import kotlin.collections.component2
 import kotlin.collections.set
+
+/**
+ *  versionCode of the last merged HeliBoard release, update this on every upstream merge.
+ *  The upgrade steps below compare against HeliBoard version codes, but the version code of UP Keyboard is a
+ *  timestamp, so using it would skip all upgrade steps added in later HeliBoard versions.
+ */
+private const val UPSTREAM_VERSION_CODE = 4201
 
 fun checkVersionUpgrade(context: Context) {
     val prefs = context.prefs()
@@ -79,7 +91,14 @@ fun transferOldPinnedClips(context: Context) {
 private object AppUpgrade {
     fun onUpgrade(context: Context) {
         val prefs = context.prefs()
-        val oldVersion = prefs.getInt(Settings.PREF_VERSION_CODE, 0)
+        val oldAppVersion = prefs.getInt(Settings.PREF_VERSION_CODE, 0)
+        // UP Keyboard 3.6.6 and older only stored the app version, which was below the HeliBoard versions
+        val oldVersion = prefs.getInt(Settings.PREF_UPSTREAM_VERSION_CODE, oldAppVersion)
+        if (oldAppVersion == 0) {
+            // fresh install -> no need to upgrade, as this does things like keeping old defaults which is on wanted on actual upgrade
+            storeVersions(prefs)
+            return
+        }
         // clear extracted dictionaries, in case updated version contains newer ones
         DictionaryInfoUtils.getCacheDirectories(context).forEach {
             for (file in it.listFiles()!!) {
@@ -402,7 +421,7 @@ private object AppUpgrade {
             }
         }
         if (oldVersion <= 2305) {
-            (prefs.all.keys.filter { it.startsWith(Settings.PREF_POPUP_KEYS_ORDER) || it.startsWith(Settings.PREF_POPUP_KEYS_LABELS_ORDER) } +
+            (prefs.all.keys.filter { it.startsWith(Settings.PREF_POPUP_KEYS_ORDER) || it.startsWith(Settings.PREF_POPUP_KEYS_HINT_ORDER) } +
                 listOf(Settings.PREF_TOOLBAR_KEYS, Settings.PREF_PINNED_TOOLBAR_KEYS, Settings.PREF_CLIPBOARD_TOOLBAR_KEYS)).forEach {
                 if (!prefs.contains(it)) return@forEach
                 val newValue = prefs.getString(it, "")!!.replace(",", Separators.KV).replace(";", Separators.ENTRY)
@@ -475,7 +494,7 @@ private object AppUpgrade {
         }
         if (oldVersion <= 2307) {
             prefs.all.keys.forEach {
-                if (!it.startsWith(Settings.PREF_POPUP_KEYS_ORDER) && !it.startsWith(Settings.PREF_POPUP_KEYS_LABELS_ORDER))
+                if (!it.startsWith(Settings.PREF_POPUP_KEYS_ORDER) && !it.startsWith(Settings.PREF_POPUP_KEYS_HINT_ORDER))
                     return@forEach
                 prefs.edit { putString(it, prefs.getString(it, "")!!.replace("popup_keys_", "")) }
             }
@@ -499,8 +518,8 @@ private object AppUpgrade {
                     }
                     prefs.edit { remove(key) }
                 }
-                if (key.startsWith(Settings.PREF_POPUP_KEYS_LABELS_ORDER+"_")) {
-                    val locale = key.substringAfter(Settings.PREF_POPUP_KEYS_LABELS_ORDER+"_").constructLocale()
+                if (key.startsWith(Settings.PREF_POPUP_KEYS_HINT_ORDER+"_")) {
+                    val locale = key.substringAfter(Settings.PREF_POPUP_KEYS_HINT_ORDER+"_").constructLocale()
                     SubtypeSettings.getEnabledSubtypes().forEach {
                         if (it.locale() == locale && !SubtypeSettings.isAdditionalSubtype(it)) {
                             SubtypeUtilsAdditional.changeAdditionalSubtype(it.toSettingsSubtype(), it.toSettingsSubtype(), context)
@@ -541,7 +560,7 @@ private object AppUpgrade {
                     "2" -> -1f
                     else -> 0.185f
                 }
-                prefs.edit { remove("auto_correction_confidence").putFloat(Settings.PREF_AUTO_CORRECT_THRESHOLD, value) }
+                prefs.edit { remove("auto_correction_confidence").putFloat("auto_correct_threshold", value) }
             }
         }
         if (oldVersion <= 2310) {
@@ -664,6 +683,40 @@ private object AppUpgrade {
                     }
                 }
             }
+            prefs.edit {
+                if (prefs.contains(Settings.PREF_SPACE_HORIZONTAL_SWIPE))
+                    putString(Settings.PREF_SPACE_HORIZONTAL_SWIPE, prefs.getString(Settings.PREF_SPACE_HORIZONTAL_SWIPE, "")!!.uppercase())
+                if (prefs.contains(Settings.PREF_SPACE_VERTICAL_SWIPE))
+                    putString(Settings.PREF_SPACE_VERTICAL_SWIPE, prefs.getString(Settings.PREF_SPACE_VERTICAL_SWIPE, "")!!.uppercase())
+            }
+            if (prefs.contains("auto_correct_threshold")) {
+                val newValue = when (prefs.getFloat("auto_correct_threshold", 0f)) {
+                    in -2f..0f -> 1f
+                    in 0f..0.1f -> 0.65f
+                    else -> 0.24f
+                }
+                prefs.edit {
+                    remove("auto_correct_threshold")
+                    putFloat(Settings.PREF_AUTO_CORRECT_CONFIDENCE, newValue)
+                }
+            }
+            prefs.edit {
+                if (!prefs.getBoolean("narrow_key_gaps", false) && !Settings.getInstance().isTablet) {
+                    putFloat(createPrefKeyForBooleanSettings(Settings.PREF_KEY_GAP_SCALE_PREFIX, 0, 2), 1.75f)
+                    putFloat(createPrefKeyForBooleanSettings(Settings.PREF_KEY_GAP_SCALE_PREFIX, 1, 2), 1.1f)
+                    putFloat(createPrefKeyForBooleanSettings(Settings.PREF_KEY_GAP_SCALE_PREFIX, 2, 2), 1.75f)
+                    putFloat(createPrefKeyForBooleanSettings(Settings.PREF_KEY_GAP_SCALE_PREFIX, 3, 2), 1.1f)
+                }
+                remove("narrow_key_gaps")
+            }
+        }
+        if (oldVersion <= 4005) {
+            if (prefs.contains("emoji_recent_keys")) {
+                val old = JsonUtils.jsonStrToList(prefs.getString("emoji_recent_keys", ""))
+                    .mapNotNull { it as? String ?: (it as? Int)?.let { StringUtils.newSingleCodePointString(it) } }
+                RecentEmojis.set(old)
+                prefs.edit { remove("emoji_recent_keys")  }
+            }
         }
         upgradeToolbarPrefs(prefs)
         LayoutUtilsCustom.onLayoutFileChanged() // just to be sure
@@ -672,7 +725,12 @@ private object AppUpgrade {
         // Without this, existing users would keep the lower value detected against the
         // system font and would still see ZWJ sequences filtered as "unsupported".
         prefs.edit { remove(Settings.PREF_EMOJI_MAX_SDK) }
-        prefs.edit { putInt(Settings.PREF_VERSION_CODE, BuildConfig.VERSION_CODE) }
+        storeVersions(prefs)
+    }
+
+    private fun storeVersions(prefs: SharedPreferences) = prefs.edit {
+        putInt(Settings.PREF_VERSION_CODE, BuildConfig.VERSION_CODE)
+        putInt(Settings.PREF_UPSTREAM_VERSION_CODE, UPSTREAM_VERSION_CODE)
     }
 
     // old variant for old folder structure

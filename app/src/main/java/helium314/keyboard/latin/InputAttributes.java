@@ -12,6 +12,7 @@ import android.view.inputmethod.EditorInfo;
 
 import helium314.keyboard.latin.common.StringUtilsKt;
 import helium314.keyboard.latin.settings.Settings;
+import helium314.keyboard.latin.settings.SettingsValues;
 import helium314.keyboard.compat.AppWorkarounds;
 import helium314.keyboard.latin.utils.Log;
 import helium314.keyboard.latin.utils.InputTypeUtils;
@@ -101,8 +102,9 @@ public final class InputAttributes {
 
         // Check if voice input should be shown
         // For built-in voice recognition, we don't need an external shortcut IME
-        final boolean usingBuiltInVoice = Settings.getInstance().getCurrent().mUseBuiltInVoiceRecognition
-                && Settings.getInstance().getCurrent().mEnableVoiceInput;
+        final SettingsValues settingsValues = Settings.getInstance().getCurrent(); // null if settings are not loaded yet
+        final boolean usingBuiltInVoice = settingsValues != null && settingsValues.mUseBuiltInVoiceRecognition
+                && settingsValues.mEnableVoiceInput;
 
         final boolean noMicrophone = mIsPasswordField
                 || InputTypeUtils.isEmailVariation(variation)
