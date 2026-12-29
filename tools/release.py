@@ -44,50 +44,6 @@ def check_default_values_diff():
         print("default strings changed after translation import, something is wrong")
 
 
-def read_dicts_readme() -> list[str]:
-    dicts_readme_file = "../dictionaries/README.md"
-    if os.path.isfile(dicts_readme_file):
-        f = open(dicts_readme_file)
-        lines = f.readlines()
-        f.close()
-        return lines
-    readme_url = "https://codeberg.org/Helium314/aosp-dictionaries/raw/branch/main/README.md"
-    tmp_readme = "dicts_readme_tmp.md"
-    urlretrieve(readme_url, tmp_readme)
-    f = open(tmp_readme)
-    lines = f.readlines()
-    f.close()
-    os.remove(tmp_readme)
-    return lines
-
-
-# generate a list of dictionaries available in the dictionaries repository at (https://codeberg.org/Helium314/aosp-dictionaries
-# for convenient linking when adding dictionaries in HeliBoard.
-def update_dict_list():
-    lines = read_dicts_readme()
-    mode = 0
-    dicts = []
-    for line in lines:
-        line = line.strip()
-        if line.startswith("#"):
-            mode = 0
-        if line.startswith("# Dictionaries"):
-            mode = 1
-        if mode == 0 or not line.startswith("|") or line.startswith("| Language |") or line.startswith("| --- |"):
-            continue
-        split = line.split("|")
-        dict_name = split[2].split("]")[1].split("(")[1].split(")")[0].split("/")[-1].split(".dict")[0]
-        (dict_type, locale) = dict_name.split("_", 1)
-        if "UNICODE LICENSE V3 (CLDR)" in split[7]:
-            dicts.append(f"cldr,{locale}\n")
-        else:
-            dicts.append(dict_name + "\n")
-    target_file = "app/src/main/assets/dictionaries_in_dict_repo.txt"
-    dicts.sort()
-    with open(target_file, 'w') as f:
-        f.writelines(dicts)
-
-
 # check whether there is a changelog file for current version and print result and version code
 def check_changelog():
     changelog_dir = "fastlane/metadata/android/en-US/changelogs"
@@ -171,7 +127,6 @@ def main():
     check_git()
     update_translations()
     check_default_values_diff()
-    update_dict_list()
     update_khipro_mappings()
     check_changelog()
     update_dict_hashes()

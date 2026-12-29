@@ -1,0 +1,53 @@
+UP Keyboard is a modified version of HeliBoard, which is based on OpenBoard and the Android Open Source Project (AOSP) keyboard. Unplugged has been modifying it since September 2025.
+
+Copyright © 2025-2026 Unplugged
+
+Copyright © HeliBoard contributors, OpenBoard contributors and The Android Open Source Project
+
+This program is free software. You may redistribute it and/or modify it under the terms of the GNU General Public License, version 3. Parts taken from AOSP are licensed under the Apache License, version 2.0.
+
+This program comes with ABSOLUTELY NO WARRANTY, to the extent permitted by applicable law. See sections 15 and 16 of the GNU General Public License. The full license texts are at the end of this page.
+
+# Source code
+
+The source code of this app is available free of charge at:
+
+https://github.com/werunplugged/up_keyboard
+
+# Keyboard
+
+HeliBoard, OpenBoard: GNU GPL 3.0
+
+AOSP Keyboard, LineageOS, Simple Keyboard, Indic Keyboard, FlorisBoard: Apache License 2.0
+
+HeliBoard icon by Fabian OvrWrt with contributions from The Eclectic Dyslexic: CC BY-SA 4.0
+
+Khipro layout for Bangla by rank_coder: MIT License
+
+# Voice input
+
+Whisper speech recognition models by OpenAI: MIT License
+
+Whisper models fine-tuned for short audio (ACFT) by FUTO: Apache License 2.0
+
+whisper.cpp and GGML by the ggml authors: MIT License
+
+android-vad by Georgiy Konovalov: MIT License
+
+WebRTC voice activity detection by the WebRTC project authors: BSD 3-Clause License
+
+# Dictionaries
+
+Most dictionaries come from AOSP and OpenBoard: Apache License 2.0 and GNU GPL 3.0
+
+Brazilian Portuguese dictionary: AOSP dictionary modified by joaohcopetti
+
+Bangla dictionary by Md. Rifat Hasan Jihan, based on word lists from the Leipzig Corpora Collection: CC BY 4.0
+
+Hebrew dictionary, based on word lists from the Leipzig Corpora Collection and FrequencyWords by Hermit Dave, processed into a dictionary: CC BY-SA 4.0
+
+Emoji dictionaries, created from Unicode CLDR and the Signal emoji search index: Unicode License 3.0 and GNU AGPL 3.0
+
+# Libraries
+
+AndroidX, Jetpack Compose, Kotlin and kotlinx libraries, Reorderable by Calvin-LL, colorpicker-compose by skydoves: Apache License 2.0

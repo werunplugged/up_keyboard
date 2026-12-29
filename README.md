@@ -120,6 +120,8 @@ UP Keyboard (as a fork of HeliBoard, which is itself a fork of OpenBoard) is lic
 
 See repo's [LICENSE](/LICENSE) file.
 
+The app shows the required notices under About → Open-source license. The texts are in `app/src/main/assets/licenses`. When adding a library, model, dictionary or other third-party work, add it to `notices.txt` there. Don't remove the credits, the warranty notice or the source code address, the GPL requires them.
+
 Since the app is based on Apache 2.0 licensed AOSP Keyboard, an [Apache 2.0](LICENSE-Apache-2.0) license file is provided.
 The icon is licensed under [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). A [license file](LICENSE-CC-BY-SA-4.0) is also included.
 
