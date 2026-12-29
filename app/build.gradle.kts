@@ -126,7 +126,7 @@ android {
 
 // The voice models are Git LFS files. Without git-lfs a checkout has only small text pointers instead,
 // and the app would build fine but voice input would not work, so stop release builds in that case.
-val checkVoiceModel = tasks.register("checkVoiceModel") {
+fun registerVoiceModelCheck(name: String, failIfMissing: Boolean) = tasks.register(name) {
     val voiceDir = layout.projectDirectory.dir("src/main/assets/voice").asFile
     val models = listOfNotNull(
         "voice-input-english-39.bin.tflite",
@@ -134,13 +134,20 @@ val checkVoiceModel = tasks.register("checkVoiceModel") {
     ).map { voiceDir.resolve(it) }
     doLast {
         models.forEach {
-            if (it.length() < 1_000_000)
-                throw GradleException("${it.name} is missing or only a Git LFS pointer. Install git-lfs and run: git lfs pull")
+            if (it.length() < 1_000_000) {
+                val message = "${it.name} is missing or only a Git LFS pointer. Install git-lfs and run: git lfs pull"
+                if (failIfMissing) throw GradleException(message)
+                logger.warn("WARNING: voice input will not work in this build. $message")
+            }
         }
     }
 }
+val checkVoiceModel = registerVoiceModelCheck("checkVoiceModel", true)
+val warnVoiceModel = registerVoiceModelCheck("warnVoiceModel", false)
 tasks.matching { it.name == "mergeReleaseAssets" || it.name == "mergeNouserlibAssets" }
     .configureEach { dependsOn(checkVoiceModel) }
+tasks.matching { it.name == "mergeDebugAssets" || it.name == "mergeDebugNoMinifyAssets" }
+    .configureEach { dependsOn(warnVoiceModel) }
 
 dependencies {
     // androidx

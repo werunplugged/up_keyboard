@@ -68,7 +68,7 @@ UP Keyboard builds upon HeliBoard with the following major enhancements:
 
 # Building and Versions
 
-To build locally you need JDK 17, Android SDK 36, NDK 28.0.13004108 and [Git LFS](https://git-lfs.com) (the voice models are LFS files, run `git lfs pull` if they are missing):
+To build locally you need JDK 21, Android SDK 36, NDK 28.0.13004108 and [Git LFS](https://git-lfs.com) (the voice models are LFS files, run `git lfs pull` if they are missing):
 
 ```
 ./gradlew :app:assembleDebug
