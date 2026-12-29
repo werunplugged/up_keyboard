@@ -48,6 +48,10 @@ Hebrew dictionary, based on word lists from the Leipzig Corpora Collection and F
 
 Emoji dictionaries, created from Unicode CLDR and the Signal emoji search index: Unicode License 3.0 and GNU AGPL 3.0
 
+# Emoji font
+
+Noto Color Emoji, Copyright 2022 Google Inc.: SIL Open Font License 1.1
+
 # Libraries
 
 AndroidX, Jetpack Compose, Kotlin and kotlinx libraries, Reorderable by Calvin-LL, colorpicker-compose by skydoves: Apache License 2.0

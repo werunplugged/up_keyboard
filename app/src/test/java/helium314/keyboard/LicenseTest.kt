@@ -20,6 +20,13 @@ class LicenseTest {
         ).forEach { assertTrue(it in notices, "missing in license notices: $it") }
     }
 
+    @Test fun bundledFontsAreCredited() {
+        assertEquals(listOf("NotoColorEmoji.ttf"), File("src/main/assets/fonts").list()!!.toList(), "credit new fonts in the notices, then add them here")
+        assertTrue("Noto Color Emoji, Copyright 2022 Google Inc." in File(dir, LICENSE_NOTICES_FILE).readText())
+        val ofl = File(dir, "OFL-1.1.txt").readText()
+        assertTrue("Copyright 2022 Google Inc." in ofl && "SIL OPEN FONT LICENSE Version 1.1" in ofl)
+    }
+
     @Test fun licenseTextsExist() {
         assertEquals(licenseTexts.map { it.first }.toSet() + LICENSE_NOTICES_FILE, dir.list()!!.toSet())
         assertEquals(File("../LICENSE").readText(), File(dir, "GPL-3.0.txt").readText())

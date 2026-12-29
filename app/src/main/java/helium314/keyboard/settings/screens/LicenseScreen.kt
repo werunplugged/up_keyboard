@@ -38,6 +38,7 @@ val licenseTexts = listOf(
     "MIT-and-BSD.txt" to "MIT and BSD licenses",
     "CC-BY-4.0.txt" to "Creative Commons Attribution 4.0",
     "CC-BY-SA-4.0.txt" to "Creative Commons Attribution-ShareAlike 4.0",
+    "OFL-1.1.txt" to "SIL Open Font License 1.1",
     "Unicode-3.0.txt" to "Unicode License 3.0",
     "AGPL-3.0.txt" to "GNU Affero General Public License 3.0",
 )
