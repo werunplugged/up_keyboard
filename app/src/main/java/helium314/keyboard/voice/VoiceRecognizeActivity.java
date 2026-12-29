@@ -48,7 +48,7 @@ public class VoiceRecognizeActivity extends Activity {
             voiceInputView.setOnVoiceResultListener(new VoiceInputView.OnVoiceResultListener() {
                 @Override
                 public void onResult(String text, String languageCode) {
-                    Log.d(TAG, "Voice result: " + text);
+                    Log.d(TAG, "Voice result received");
                     Log.d(TAG, "Language: " + languageCode);
 
                     // Return result to calling app
