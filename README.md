@@ -79,9 +79,10 @@ Add `-PincludeMultilingualVoice=true` to include the large multilingual voice mo
 ## Versions
 Versions are `17.<minor>.<patch>` (major version 17 in all Unplugged apps):
 
-- Development happens on a version branch `v17.<odd minor>.0`, e.g. `v17.1.0`, opened from `main`. Feature branches (`UNP-<ticket>-<title>`) open from it, and their pull requests go back into it, not into `main`. Jenkins numbers these builds itself: the patch is the Jenkins build number, so it can skip numbers.
+- Development happens on a version branch `v17.<odd minor>.0`, e.g. `v17.1.0`, opened from `main`. Feature branches (`UNP-<ticket>-<title>`) open from it, and their pull requests go back into it, not into `main`. The patch is the number of the automatic build, so it can skip numbers.
 - A release is the version branch merged into `main` with the next even minor, e.g. `v17.1.0` is released as `17.2.0`. Set `versionName` in `app/build.gradle.kts` before the merge.
-- The `versionCode` of every Jenkins build is a time in epoch seconds, set by Jenkins and never by hand, so an older build can't be released over a newer one. The `versionCode` in `app/build.gradle.kts` is only for local builds.
+- The `versionCode` of a release is a time in epoch seconds, set by the automatic build and never by hand, so an older build can't be released over a newer one. The `versionCode` in `app/build.gradle.kts` is only for local builds.
+- The automatic build is not set up in this repository yet. Until it is, every build, including a release build, gets the `versionName` and `versionCode` from `app/build.gradle.kts` as they are.
 - After merging a new HeliBoard version, raise `UPSTREAM_VERSION_CODE` in `AppUpgrade.kt` to HeliBoard's `versionCode`. Otherwise its settings upgrades don't run.
 
 # Contributing ❤
