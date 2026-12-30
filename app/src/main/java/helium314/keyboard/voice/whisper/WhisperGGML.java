@@ -12,6 +12,11 @@ import java.nio.ByteBuffer;
  */
 public class WhisperGGML {
     private static final String TAG = "WhisperGGML"; // never log the recognized text
+    // inferLock is held while the native code works with the model, so it can't be closed meanwhile.
+    // handleLock is only held for a moment, so cancel doesn't have to wait for the inference.
+    // When both are needed, take inferLock first.
+    private final Object inferLock = new Object();
+    private final Object handleLock = new Object();
     private long handle = 0L;
     private PartialResultCallback partialResultCallback;
     
@@ -146,10 +151,6 @@ public class WhisperGGML {
         boolean suppressNonSpeechTokens,
         PartialResultCallback partialCallback
     ) throws BailLanguageException, InferenceCancelledException {
-        if (handle == 0L) {
-            throw new IllegalStateException("WhisperGGML has already been closed, cannot infer");
-        }
-
         Log.d(TAG, "[VOICE] === WhisperGGML.infer() ===");
         Log.d(TAG, "[VOICE] Audio samples: " + samples.length);
         Log.d(TAG, "[VOICE] Prompt: \"" + prompt + "\"");
@@ -167,15 +168,21 @@ public class WhisperGGML {
         this.partialResultCallback = partialCallback;
 
         Log.d(TAG, "[VOICE] Calling native inferNative()...");
-        String result = inferNative(
-            handle,
-            samples,
-            prompt,
-            languages,
-            bailLanguages,
-            decodingMode.getValue(),
-            suppressNonSpeechTokens
-        ).trim();
+        String result;
+        synchronized (inferLock) {
+            if (handle == 0L) {
+                throw new IllegalStateException("WhisperGGML has already been closed, cannot infer");
+            }
+            result = inferNative(
+                handle,
+                samples,
+                prompt,
+                languages,
+                bailLanguages,
+                decodingMode.getValue(),
+                suppressNonSpeechTokens
+            ).trim();
+        }
 
         Log.d(TAG, "[VOICE] Native inference returned, length " + result.length());
 
@@ -202,18 +209,24 @@ public class WhisperGGML {
      * Cancel ongoing inference
      */
     public void cancel() {
-        if (handle != 0L) {
-            cancelNative(handle);
+        synchronized (handleLock) {
+            if (handle != 0L) {
+                cancelNative(handle);
+            }
         }
     }
     
     /**
-     * Close and release resources
+     * Close and release resources. Waits for a running inference, so don't call it on the main thread.
      */
     public void close() {
-        if (handle != 0L) {
-            closeNative(handle);
-            handle = 0L;
+        synchronized (inferLock) {
+            synchronized (handleLock) {
+                if (handle != 0L) {
+                    closeNative(handle);
+                    handle = 0L;
+                }
+            }
         }
     }
     

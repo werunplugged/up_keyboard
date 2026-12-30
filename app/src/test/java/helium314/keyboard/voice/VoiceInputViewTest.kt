@@ -65,6 +65,15 @@ class VoiceInputViewTest {
         assertEquals(emptyList(), errors)
     }
 
+    @Test fun nothingArrivesAfterCleanup() {
+        val recording = recognize()
+        view.cleanup()
+        recording.onRecognitionResult("late", "en")
+        recording.onRecognitionError("late")
+        idle()
+        assertEquals(emptyList(), results + errors)
+    }
+
     // the recorder needs a microphone and native code, so start after the recording
     private fun recognize(): VoiceRecognitionEngine.RecognitionListener {
         VoiceInputView::class.java.getDeclaredMethod("startTranscription").apply { isAccessible = true }.invoke(view)

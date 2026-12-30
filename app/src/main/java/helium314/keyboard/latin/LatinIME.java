@@ -637,7 +637,8 @@ public class LatinIME extends InputMethodService implements
         ContextCompat.registerReceiver(this, mEmojiSearchReceiver, emojiSearchFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
 
         // Initialize voice input manager
-        mVoiceInputManager = new VoiceInputManager(this);
+        final VoiceInputManager voiceInputManager = new VoiceInputManager(this);
+        mVoiceInputManager = voiceInputManager;
         mVoiceInputManager.setInputMethodService(this);
         mVoiceInputManager.setListener(new VoiceInputManager.VoiceInputListener() {
             @Override
@@ -658,7 +659,7 @@ public class LatinIME extends InputMethodService implements
                 if (mKeyboardSwitcher != null) {
                     mKeyboardSwitcher.hideVoiceKeyboard();
                 }
-                mVoiceInputManager.hideVoiceInput();
+                voiceInputManager.hideVoiceInput();
             }
 
             @Override
@@ -667,7 +668,7 @@ public class LatinIME extends InputMethodService implements
                 if (mKeyboardSwitcher != null) {
                     mKeyboardSwitcher.hideVoiceKeyboard();
                 }
-                mVoiceInputManager.hideVoiceInput();
+                voiceInputManager.hideVoiceInput();
             }
 
             @Override
@@ -677,7 +678,7 @@ public class LatinIME extends InputMethodService implements
                 if (mKeyboardSwitcher != null) {
                     mKeyboardSwitcher.hideVoiceKeyboard();
                 }
-                mVoiceInputManager.hideVoiceInput();
+                voiceInputManager.hideVoiceInput();
                 // The voice view is hidden immediately, so its own error text is never seen.
                 // Tell the user why voice input stopped (e.g. "English only" without the
                 // multilingual model).
