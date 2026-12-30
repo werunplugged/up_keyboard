@@ -502,6 +502,10 @@ public class VoiceInputView extends FrameLayout {
             timeoutRunnable = () -> {
                 if (isProcessing) {
                     Log.w(TAG, "Processing timeout after 15 seconds");
+                    session++; // the user is told that it failed, so a late result must not be inserted
+                    if (recognitionEngine != null) {
+                        recognitionEngine.cancelRecognition();
+                    }
                     showError(getContext().getString(R.string.voice_recognition_error));
                 }
             };
@@ -623,6 +627,7 @@ public class VoiceInputView extends FrameLayout {
     private void requestRecordPermission() {
         if (permissionRequestInFlight) return;
         permissionRequestInFlight = true;
+        final int requestSession = session;
         // Update UI to reflect that we're prompting the user (so they don't see a frozen
         // "Tap to speak" while the system permission dialog appears).
         statusText.setText(getContext().getString(R.string.voice_permission_required));
@@ -631,6 +636,7 @@ public class VoiceInputView extends FrameLayout {
             REQ_RECORD_AUDIO,
             (granted, perms, grantResults) -> handler.post(() -> {
                 permissionRequestInFlight = false;
+                if (!isCurrent(requestSession)) return; // canceled while the dialog was open
                 if (granted) {
                     // Permission just granted — kick off recording now.
                     startRecording();
