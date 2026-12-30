@@ -1,2 +1,0 @@
-# The image copies nothing from the repo. Keeps the 300 MB of voice models out of the build context.
-*

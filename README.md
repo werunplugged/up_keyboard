@@ -84,12 +84,6 @@ Versions are `17.<minor>.<patch>` (major version 17 in all Unplugged apps):
 - The `versionCode` of every Jenkins build is a time in epoch seconds, set by Jenkins and never by hand, so an older build can't be released over a newer one. The `versionCode` in `app/build.gradle.kts` is only for local builds.
 - After merging a new HeliBoard version, raise `UPSTREAM_VERSION_CODE` in `AppUpgrade.kt` to HeliBoard's `versionCode`. Otherwise its settings upgrades don't run.
 
-## Jenkins
-- `main` and version branches build automatically on every push. Version branch builds go to JFrog under `com.unplugged.keyboard/versions/v17.1.0/v17.1.<patch>/prod/`.
-- `UNP-<ticket>-<title>` branches are built by hand: open the branch in Jenkins and use **Build with Parameters**. These builds are not uploaded to JFrog.
-- The release is signed with the Unplugged app key, not with the platform key.
-- The build image comes from the `Dockerfile`. Keep its SDK, build tools and NDK versions in sync with `app/build.gradle.kts`.
-
 # Contributing ❤
 
 UP Keyboard is a fork of HeliBoard with Unplugged-specific enhancements. We welcome contributions!
