@@ -18,7 +18,7 @@ android {
         applicationId = "com.unplugged.keyboard"
         minSdk = 26
         targetSdk = 35 // HeliBoard 4.2 uses 37, raise it separately after testing the Android 16/17 behavior changes
-        versionCode = 17001 // only for local builds, the automatic build (not set up yet) sets the epoch time
+        versionCode = 17001 // only for local builds, Jenkins sets the epoch time
         versionName = "17.1.0"
         ndk {
             abiFilters.clear()
