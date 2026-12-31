@@ -85,7 +85,7 @@ Versions are `17.<minor>.<patch>` (major version 17 in all Unplugged apps):
 - After merging a new HeliBoard version, raise `UPSTREAM_VERSION_CODE` in `AppUpgrade.kt` to HeliBoard's `versionCode`. Otherwise its settings upgrades don't run.
 
 ## Jenkins
-The build is defined in `Jenkinsfile` and `Dockerfile`. The Jenkins job itself still has to be created. Until then every build, including a release build, gets the `versionName` and `versionCode` from `app/build.gradle.kts` as they are.
+The build is defined in `Jenkinsfile` and `Dockerfile`. The Jenkins job is `Build Android/up_keyboard`.
 
 - `main` and version branches build automatically on every push and are published to JFrog. This includes every merge into a version branch.
 - `UNP-<ticket>-<title>` branches are built by hand: open the branch in Jenkins and use **Build with Parameters**. These builds are not published.
@@ -94,8 +94,8 @@ The build is defined in `Jenkinsfile` and `Dockerfile`. The Jenkins job itself s
 
 This repository is public, so passwords, tokens and server addresses (JFrog, Vault) must never be in these files. They come from Jenkins.
 
-Setting up the job:
-- Set `VAULT_ADDR` in the properties of the Jenkins folder.
+If the job has to be set up again:
+- Set `VAULT_ADDR` in the properties of the job.
 - Don't build pull requests from forks. They can change the `Jenkinsfile`, and would run with our credentials.
 - The shared Android builder has to download Git LFS files. Without the voice models the release build stops in `checkVoiceModel`.
 
