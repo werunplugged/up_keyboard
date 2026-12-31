@@ -9,9 +9,10 @@ FROM amazoncorretto:21.0.13@sha256:fc1249635192ffe79bd3ed02a7c8c66898c7008c56aa7
 
 WORKDIR /project
 
-# Build essentials
+# Build essentials, and Git LFS for the voice model (see checkVoiceModel in app/build.gradle.kts)
 RUN yum -y group install 'Development Tools' \
-    && yum -y install --allowerasing coreutils
+    && yum -y install --allowerasing coreutils git-lfs \
+    && git lfs install --system
 
 # BUILD_TOOLS_VERSION is what Android Gradle Plugin 9.1.1 builds with; installing it here keeps
 # Gradle from downloading it on every build. It also provides zipalign and apksigner on the PATH

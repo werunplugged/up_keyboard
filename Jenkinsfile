@@ -8,8 +8,8 @@
 // versionCode is always a time in epoch seconds, and versionName too on version and UNP branches.
 // Only the versionName in app/build.gradle.kts counts, and only on main.
 //
-// The voice model is a Git LFS file, so the builder's checkout has to fetch LFS files. Without
-// them the release build stops in checkVoiceModel (app/build.gradle.kts).
+// The voice model is a Git LFS file, and the builder's checkout doesn't fetch those. The release build
+// downloads it in checkVoiceModel (app/build.gradle.kts), with the git-lfs from the Docker image.
 //
 // This repository is public: no passwords, tokens or server addresses in this file. The address of
 // Vault comes from the VAULT_ADDR variable of the Jenkins folder (or Jenkins itself). Nothing here

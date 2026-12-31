@@ -125,17 +125,29 @@ android {
 }
 
 // The voice models are Git LFS files. Without git-lfs a checkout has only small text pointers instead,
-// and the app would build fine but voice input would not work, so stop release builds in that case.
+// and the app would build fine but voice input would not work. Release builds download the missing models
+// (Jenkins checks out without LFS files) and stop if that fails.
 fun registerVoiceModelCheck(name: String, failIfMissing: Boolean) = tasks.register(name) {
     val voiceDir = layout.projectDirectory.dir("src/main/assets/voice").asFile
+    val repoDir = rootDir
     val models = listOfNotNull(
         "voice-input-english-39.bin.tflite",
         if (includeMultilingualVoice) "voice-input-multilingual-244.bin.tflite" else null
     ).map { voiceDir.resolve(it) }
     doLast {
         models.forEach {
+            if (failIfMissing && it.length() < 1_000_000) {
+                try {
+                    val process = ProcessBuilder("git", "lfs", "pull", "--include=${it.relativeTo(repoDir).invariantSeparatorsPath}")
+                        .directory(repoDir).redirectErrorStream(true).start()
+                    val output = process.inputStream.bufferedReader().readText().trim()
+                    logger.lifecycle("git lfs pull for ${it.name}: exit code ${process.waitFor()} $output")
+                } catch (e: java.io.IOException) {
+                    logger.warn("Could not run git lfs: ${e.message}")
+                }
+            }
             if (it.length() < 1_000_000) {
-                val message = "${it.name} is missing or only a Git LFS pointer. Install git-lfs and run: git lfs pull"
+                val message = "${it.name} is missing or only a Git LFS pointer. Install git-lfs and run: git lfs install && git lfs pull"
                 if (failIfMissing) throw GradleException(message)
                 logger.warn("WARNING: voice input will not work in this build. $message")
             }

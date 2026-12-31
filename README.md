@@ -97,7 +97,7 @@ This repository is public, so passwords, tokens and server addresses (JFrog, Vau
 If the job has to be set up again:
 - Set `VAULT_ADDR` in the properties of the job.
 - Don't build pull requests from forks. They can change the `Jenkinsfile`, and would run with our credentials.
-- The shared Android builder has to download Git LFS files. Without the voice models the release build stops in `checkVoiceModel`.
+- Nothing to set up for Git LFS: the release build downloads the voice model itself (`checkVoiceModel`, with the `git-lfs` from the Docker image), and stops if that fails.
 
 # Contributing ❤
 
