@@ -64,6 +64,7 @@ public class VoiceInputManager {
      */
     public void initializeVoiceView(VoiceInputView voiceView) {
         this.voiceInputView = voiceView;
+        isVoiceInputActive = false; // setting the engine below ends any previous voice input
         if (voiceView != null) {
             voiceView.setRecognitionEngine(recognitionEngine);
             voiceView.setOnVoiceResultListener(new VoiceInputView.OnVoiceResultListener() {

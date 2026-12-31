@@ -229,6 +229,8 @@ public class WhisperRecognitionEngine implements VoiceRecognitionEngine {
 
         final String[] finalLanguages = languageArray;
         final String finalPrimaryLanguage = primaryLanguage;
+        // the field can change while the task is running
+        final WhisperGGML whisperInstance = this.whisperInstance;
         currentTask = executorService.submit(() -> {
             try {
                 // Set up partial result callback
@@ -352,11 +354,18 @@ public class WhisperRecognitionEngine implements VoiceRecognitionEngine {
     @Override
     public void cleanup() {
         cancelRecognition();
-        // Close all cached models
-        for (WhisperGGML instance : modelCache.values()) {
-            instance.close();
+        // A canceled recognition can still be running for a moment. Closing frees the memory it works with,
+        // so close the models on the same thread, after it has ended.
+        if (!modelCache.isEmpty()) {
+            final List<WhisperGGML> models = new ArrayList<>(modelCache.values());
+            modelCache.clear();
+            ensureExecutorService();
+            executorService.execute(() -> {
+                for (WhisperGGML model : models) {
+                    model.close();
+                }
+            });
         }
-        modelCache.clear();
         whisperInstance = null;
         currentLanguage = null;
         if (executorService != null && !executorService.isShutdown()) {

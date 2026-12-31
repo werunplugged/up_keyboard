@@ -72,6 +72,15 @@ class VoiceInputViewTest {
         assertEquals(emptyList(), errors)
     }
 
+    @Test fun nothingArrivesAfterCleanup() {
+        val recording = recognize()
+        view.cleanup()
+        recording.onRecognitionResult("late", "en")
+        recording.onRecognitionError("late")
+        idle()
+        assertEquals(emptyList(), results + errors)
+    }
+
     @Test fun lateResultAfterTimeoutIsIgnored() {
         val recording = recognize()
         ShadowLooper.idleMainLooper(16, TimeUnit.SECONDS)

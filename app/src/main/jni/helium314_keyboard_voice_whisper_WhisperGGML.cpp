@@ -303,6 +303,7 @@ JNIEXPORT jstring JNICALL Java_helium314_keyboard_voice_whisper_WhisperGGML_infe
     AKLOGI("[VOICE] Final params.translate = %s", wparams.translate ? "TRUE" : "FALSE");
     AKLOGI("[VOICE] Calling whisper_full...");
     int res = whisper_full(state->context, wparams, samples, (int)num_samples);
+    env->ReleaseFloatArrayElements(samples_array, samples, JNI_ABORT);
     if(res != 0) {
         AKLOGE("[VOICE] WhisperGGML whisper_full failed with non-zero code %d", res);
     }

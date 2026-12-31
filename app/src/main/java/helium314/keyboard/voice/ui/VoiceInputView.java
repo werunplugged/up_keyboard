@@ -649,6 +649,7 @@ public class VoiceInputView extends FrameLayout {
     }
 
     public void cleanup() {
+        cancel(); // otherwise a result could still arrive when the keyboard is already gone
         if (recognitionEngine != null) {
             recognitionEngine.cleanup();
             recognitionEngine = null;
@@ -665,6 +666,11 @@ public class VoiceInputView extends FrameLayout {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        final boolean wasActive = isRecording || isProcessing || successAnimator != null;
         cleanup();
+        // no result will come, so tell the listener that voice input has ended (an empty error shows no message)
+        if (wasActive && listener != null) {
+            handler.post(() -> listener.onError(""));
+        }
     }
 }
