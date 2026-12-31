@@ -11,10 +11,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Get the voice model
+        # only the English one, the multilingual one isn't in the APK by default and is much larger
+        run: git lfs pull --include="app/src/main/assets/voice/voice-input-english-39.bin.tflite"
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
 
       - uses: gradle/actions/setup-gradle@v3

@@ -53,6 +53,8 @@ public class Recorder {
     private final AtomicBoolean mInProgress = new AtomicBoolean(false);
 
     private RecorderListener mListener;
+    /** the listener that was set when the current recording was started, only used on the worker thread */
+    private RecorderListener mActiveListener;
     private final Lock lock = new ReentrantLock();
     private final Condition hasTask = lock.newCondition();
     private final Object fileSavedLock = new Object();
@@ -97,6 +99,7 @@ public class Recorder {
         workerThread.start();
     }
 
+    /** Sets the listener for recordings started after this call, a running recording keeps its listener. */
     public void setListener(RecorderListener listener) {
         this.mListener = listener;
     }
@@ -157,12 +160,12 @@ public class Recorder {
     }
 
     private void sendUpdate(String message) {
-        if (mListener != null)
-            mListener.onUpdateReceived(message);
+        if (mActiveListener != null)
+            mActiveListener.onUpdateReceived(message);
     }
     
     private void sendAudioBuffer(byte[] audioData, int bytesRead) {
-        if (mListener != null) {
+        if (mActiveListener != null) {
             // Convert byte array to float array for visualization
             float[] floatBuffer = new float[bytesRead / 2]; // 16-bit audio = 2 bytes per sample
             for (int i = 0; i < floatBuffer.length; i++) {
@@ -170,7 +173,7 @@ public class Recorder {
                 short sample = (short) ((audioData[i * 2] & 0xFF) | (audioData[i * 2 + 1] << 8));
                 floatBuffer[i] = sample / 32768.0f;
             }
-            mListener.onAudioBufferReceived(floatBuffer);
+            mActiveListener.onAudioBufferReceived(floatBuffer);
         }
     }
 
@@ -182,6 +185,7 @@ public class Recorder {
                     hasTask.await();
                 }
                 shouldStartRecording = false;
+                mActiveListener = mListener;
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return;

@@ -69,7 +69,7 @@ public class VoiceInputManager {
             voiceView.setOnVoiceResultListener(new VoiceInputView.OnVoiceResultListener() {
                 @Override
                 public void onResult(String text, String languageCode) {
-                    Log.d(TAG, "Voice result: " + text);
+                    Log.d(TAG, "Voice result received");
                     if (listener != null) {
                         listener.onVoiceInputResult(text, languageCode);
                     }
@@ -167,7 +167,7 @@ public class VoiceInputManager {
         Log.d(TAG, "Canceling voice input");
         
         if (voiceInputView != null) {
-            voiceInputView.stopRecording();
+            voiceInputView.cancel();
         }
         
         hideVoiceInput();

@@ -158,7 +158,7 @@ public class HeliboardRecognitionService extends RecognitionService {
         mRecognitionEngine.setListener(new VoiceRecognitionEngine.RecognitionListener() {
             @Override
             public void onRecognitionResult(String text, String languageCode) {
-                Log.d(TAG, "Recognition result: " + text);
+                Log.d(TAG, "Recognition result received");
                 if (!mRecognitionCancelled && text != null && !text.trim().isEmpty()) {
                     Bundle results = new Bundle();
                     ArrayList<String> resultList = new ArrayList<>();

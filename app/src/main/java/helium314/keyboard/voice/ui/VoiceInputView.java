@@ -57,6 +57,14 @@ public class VoiceInputView extends FrameLayout {
 
     // State
     private boolean isProcessing = false;
+    /**
+     * Number of the current recording, changes when a recording is started or canceled.
+     * Recorder and recognition engine work in the background, so their updates, results and errors can arrive late.
+     * They are only accepted if they belong to the current recording.
+     */
+    private int session = 0;
+    private AnimatorSet successAnimator;
+    private final Runnable autoStartRunnable = this::startRecording;
     private boolean isRecording = false;
 
     // Recognition parameters
@@ -127,17 +135,25 @@ public class VoiceInputView extends FrameLayout {
         statusText.setOnClickListener(startOnTap);
         setOnClickListener(startOnTap);
 
-        // Initialize components
-        initializeRecorder();
-        initializeRecognitionEngine();
+        // Initialize components. The listeners are set for each recording, see startRecording and startTranscription
+        mRecorder = new Recorder(getContext());
+        recognitionEngine = new WhisperRecognitionEngine(getContext());
+        recognitionEngine.initialize();
     }
 
-    private void initializeRecorder() {
-        mRecorder = new Recorder(getContext());
-        mRecorder.setListener(new Recorder.RecorderListener() {
+    private boolean isCurrent(int recordingSession) {
+        return recordingSession == session;
+    }
+
+    private Recorder.RecorderListener createRecorderListener(final int recordingSession) {
+        return new Recorder.RecorderListener() {
             @Override
             public void onUpdateReceived(String message) {
                 handler.post(() -> {
+                    if (!isCurrent(recordingSession)) {
+                        Log.d(TAG, "Ignoring recorder update of an old recording: " + message);
+                        return;
+                    }
                     if (message.equals(Recorder.MSG_RECORDING)) {
                         Log.d(TAG, "Recording started");
                     } else if (message.equals(Recorder.MSG_RECORDING_DONE)) {
@@ -155,25 +171,21 @@ public class VoiceInputView extends FrameLayout {
             @Override
             public void onAudioBufferReceived(float[] audioBuffer) {
                 handler.post(() -> {
-                    if (waveformView != null && isRecording) {
+                    if (waveformView != null && isRecording && isCurrent(recordingSession)) {
                         waveformView.updateAmplitude(audioBuffer);
                     }
                 });
             }
-        });
+        };
     }
 
-    private void initializeRecognitionEngine() {
-        // Use Whisper recognition engine for voice input
-        recognitionEngine = new WhisperRecognitionEngine(getContext());
-        recognitionEngine.initialize();
-        recognitionEngine.setListener(new VoiceRecognitionEngine.RecognitionListener() {
+    private VoiceRecognitionEngine.RecognitionListener createRecognitionListener(final int recordingSession) {
+        return new VoiceRecognitionEngine.RecognitionListener() {
             @Override
             public void onRecognitionResult(String text, String languageCode) {
                 handler.post(() -> {
-                    Log.d(TAG, "Recognition result: " + text);
-                    Log.d(TAG, "Language: " + languageCode);
-                    showSuccessAndNotify(text, languageCode);
+                    if (isCurrent(recordingSession)) showSuccessAndNotify(text, languageCode);
+                    else Log.d(TAG, "Ignoring result of an old recording");
                 });
             }
 
@@ -181,36 +193,34 @@ public class VoiceInputView extends FrameLayout {
             public void onRecognitionError(String error) {
                 handler.post(() -> {
                     Log.e(TAG, "Recognition error: " + error);
-                    showError(error);
+                    if (isCurrent(recordingSession)) showError(error);
                 });
             }
 
             @Override
             public void onRecognitionStarted() {
                 handler.post(() -> {
-                    Log.d(TAG, "Recognition started");
-                    statusText.setText(getContext().getString(R.string.voice_processing));
+                    if (isCurrent(recordingSession))
+                        statusText.setText(getContext().getString(R.string.voice_processing));
                 });
             }
 
             @Override
             public void onRecognitionFinished() {
-                handler.post(() -> {
-                    Log.d(TAG, "Recognition finished");
-                });
+                Log.d(TAG, "Recognition finished");
             }
 
             @Override
             public void onPartialResult(String partialText) {
                 // Show partial results in UI
                 handler.post(() -> {
-                    if (partialText != null && !partialText.trim().isEmpty()) {
+                    if (isCurrent(recordingSession) && partialText != null && !partialText.trim().isEmpty()) {
                         partialTranscriptionText.setText(partialText);
                         partialTranscriptionText.setVisibility(View.VISIBLE);
                     }
                 });
             }
-        });
+        };
     }
 
     private void showPermissionError() {
@@ -245,7 +255,8 @@ public class VoiceInputView extends FrameLayout {
         this.autoStartRecording = autoStart;
         if (autoStart && !isRecording && !isProcessing) {
             // Start recording after a short delay to allow UI to be ready
-            handler.postDelayed(this::startRecording, 100);
+            handler.removeCallbacks(autoStartRunnable);
+            handler.postDelayed(autoStartRunnable, 100);
         }
     }
 
@@ -300,44 +311,11 @@ public class VoiceInputView extends FrameLayout {
         this.recognitionEngine = engine;
         if (engine != null) {
             engine.initialize();
-            engine.setListener(new VoiceRecognitionEngine.RecognitionListener() {
-                @Override
-                public void onRecognitionResult(String text, String languageCode) {
-                    handler.post(() -> showSuccessAndNotify(text, languageCode));
-                }
-
-                @Override
-                public void onRecognitionError(String error) {
-                    handler.post(() -> showError(error));
-                }
-
-                @Override
-                public void onRecognitionStarted() {
-                    handler.post(() -> statusText.setText(getContext().getString(R.string.voice_processing)));
-                }
-
-                @Override
-                public void onRecognitionFinished() {
-                    // Optional
-                }
-
-                @Override
-                public void onPartialResult(String partialText) {
-                    // Show partial results in UI
-                    handler.post(() -> {
-                        Log.d(TAG, "Updating UI with partial result: " + partialText);
-                        if (partialText != null && !partialText.trim().isEmpty()) {
-                            partialTranscriptionText.setText(partialText);
-                            partialTranscriptionText.setVisibility(View.VISIBLE);
-                        }
-                    });
-                }
-            });
         }
     }
 
     private void commitTextAndSwitch(String text) {
-        Log.d(TAG, "commitTextAndSwitch: " + text);
+        Log.d(TAG, "commitTextAndSwitch");
 
         if (inputMethodService != null) {
             InputConnection ic = inputMethodService.getCurrentInputConnection();
@@ -375,6 +353,7 @@ public class VoiceInputView extends FrameLayout {
         }
 
         isRecording = true;
+        final int recordingSession = ++session;
 
         // Provide haptic feedback
         Vibrator vibrator = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
@@ -405,13 +384,14 @@ public class VoiceInputView extends FrameLayout {
 
         // Auto-stop after max time
         handler.postDelayed(() -> {
-            if (isRecording) {
+            if (isRecording && isCurrent(recordingSession)) {
                 stopRecording();
             }
         }, RECORDING_MAX_TIME);
 
         // Start recording with VAD
         if (mRecorder != null) {
+            mRecorder.setListener(createRecorderListener(recordingSession));
             mRecorder.initVad(getContext());
             mRecorder.start();
         }
@@ -452,6 +432,34 @@ public class VoiceInputView extends FrameLayout {
         }
     }
 
+    /** Stops recording and transcription. The listener will not receive a result or an error. */
+    public void cancel() {
+        handler.removeCallbacks(autoStartRunnable);
+        session++; // first, because stopRecording makes the recorder send its last update
+        stopRecording();
+
+        isProcessing = false;
+        if (timeoutRunnable != null) {
+            handler.removeCallbacks(timeoutRunnable);
+            timeoutRunnable = null;
+        }
+        if (recognitionEngine != null) {
+            recognitionEngine.cancelRecognition();
+        }
+        if (successAnimator != null) {
+            // the result is sent when the animation ends
+            successAnimator.removeAllListeners();
+            successAnimator.cancel();
+            successAnimator = null;
+        }
+
+        waveformView.setState(WaveformView.State.IDLE);
+        processingSpinner.setVisibility(View.GONE);
+        successCheckmark.setVisibility(View.GONE);
+        partialTranscriptionText.setText("");
+        partialTranscriptionText.setVisibility(View.GONE);
+    }
+
     private void onRecordingComplete() {
         isRecording = false;
         isProcessing = true;
@@ -478,6 +486,7 @@ public class VoiceInputView extends FrameLayout {
             float[] audioData = RecordBuffer.getSamples();
             if (audioData != null && audioData.length > 0) {
                 Log.d(TAG, "Starting recognition with " + audioData.length + " samples");
+                recognitionEngine.setListener(createRecognitionListener(session));
                 recognitionEngine.recognize(audioData, languageHint);
             } else {
                 Log.e(TAG, "No audio data available");
@@ -493,6 +502,10 @@ public class VoiceInputView extends FrameLayout {
             timeoutRunnable = () -> {
                 if (isProcessing) {
                     Log.w(TAG, "Processing timeout after 15 seconds");
+                    session++; // the user is told that it failed, so a late result must not be inserted
+                    if (recognitionEngine != null) {
+                        recognitionEngine.cancelRecognition();
+                    }
                     showError(getContext().getString(R.string.voice_recognition_error));
                 }
             };
@@ -512,7 +525,7 @@ public class VoiceInputView extends FrameLayout {
             timeoutRunnable = null;
         }
 
-        Log.d(TAG, "Recognition success: " + text);
+        Log.d(TAG, "Recognition success"); // never log the text
 
         // Check if result is empty
         if (text == null || text.trim().isEmpty()) {
@@ -544,6 +557,7 @@ public class VoiceInputView extends FrameLayout {
         animatorSet.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
+                successAnimator = null;
                 // In IME mode, commit text and switch automatically
                 if (autoCommitAndSwitch) {
                     commitTextAndSwitch(text);
@@ -555,6 +569,7 @@ public class VoiceInputView extends FrameLayout {
                 }
             }
         });
+        successAnimator = animatorSet;
         animatorSet.start();
 
         statusText.setText(getContext().getString(R.string.voice_success));
@@ -612,6 +627,7 @@ public class VoiceInputView extends FrameLayout {
     private void requestRecordPermission() {
         if (permissionRequestInFlight) return;
         permissionRequestInFlight = true;
+        final int requestSession = session;
         // Update UI to reflect that we're prompting the user (so they don't see a frozen
         // "Tap to speak" while the system permission dialog appears).
         statusText.setText(getContext().getString(R.string.voice_permission_required));
@@ -620,6 +636,7 @@ public class VoiceInputView extends FrameLayout {
             REQ_RECORD_AUDIO,
             (granted, perms, grantResults) -> handler.post(() -> {
                 permissionRequestInFlight = false;
+                if (!isCurrent(requestSession)) return; // canceled while the dialog was open
                 if (granted) {
                     // Permission just granted — kick off recording now.
                     startRecording();

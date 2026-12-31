@@ -263,7 +263,7 @@ JNIEXPORT jstring JNICALL Java_helium314_keyboard_voice_whisper_WhisperGGML_infe
 
         final_partial.append(partial);
 
-        AKLOGI("Sending partial result: %s", final_partial.c_str());
+        AKLOGI("Sending partial result, length %zu", final_partial.size()); // never log the text
         
         if (wstate->partial_result_method != nullptr) {
             jstring pjstr = string2jstring(wstate->env, final_partial.c_str());
@@ -334,7 +334,7 @@ JNIEXPORT jstring JNICALL Java_helium314_keyboard_voice_whisper_WhisperGGML_infe
         if(seg == " you" && i == n_segments - 1) continue;
         output.append(seg);
 
-        AKLOGI("[VOICE] Segment[%d]: '%s'", i, seg.c_str());
+        AKLOGI("[VOICE] Segment[%d]: length %zu", i, seg.size()); // never log the text
     }
 
     if(std::find(forbidden_languages.begin(),
@@ -349,7 +349,7 @@ JNIEXPORT jstring JNICALL Java_helium314_keyboard_voice_whisper_WhisperGGML_infe
         output = "<>CANCELLED<> flag";
     }
 
-    AKLOGI("[VOICE] Final output: '%s'", output.c_str());
+    AKLOGI("[VOICE] Final output: length %zu", output.size()); // never log the text
 
     jstring jstr = string2jstring(env, output.c_str());
     return jstr;

@@ -63,7 +63,7 @@ public final class SystemBroadcastReceiver extends BroadcastReceiver {
             toggleAppIcon(context);
         } else if (Intent.ACTION_LOCALE_CHANGED.equals(intentAction)) {
             Log.i(TAG, "System locale changed");
-            KeyboardLayoutSet.onSystemLocaleChanged();
+            KeyboardLayoutSet.Companion.onSystemLocaleChanged();
             // Reload system locales and sync with system so language switch key appears
             SubtypeSettings.INSTANCE.reloadEnabledSubtypes(context);
         }

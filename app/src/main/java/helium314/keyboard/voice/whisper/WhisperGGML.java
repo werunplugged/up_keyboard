@@ -11,7 +11,7 @@ import java.nio.ByteBuffer;
  * Adapted from Futo keyboard's WhisperGGML
  */
 public class WhisperGGML {
-    private static final String TAG = "WhisperGGML";
+    private static final String TAG = "WhisperGGML"; // never log the recognized text
     private long handle = 0L;
     private PartialResultCallback partialResultCallback;
     
@@ -95,7 +95,7 @@ public class WhisperGGML {
     
     @Keep
     private void invokePartialResult(String text) {
-        Log.d(TAG, "invokePartialResult called with: " + text);
+        Log.d(TAG, "invokePartialResult called, length " + text.length());
         if (partialResultCallback != null) {
             partialResultCallback.onPartialResult(text.trim());
         } else {
@@ -177,7 +177,7 @@ public class WhisperGGML {
             suppressNonSpeechTokens
         ).trim();
 
-        Log.d(TAG, "[VOICE] Native inference returned: \"" + result + "\"");
+        Log.d(TAG, "[VOICE] Native inference returned, length " + result.length());
 
         // Check for special cancellation markers
         if (result.contains("<>CANCELLED<>")) {
@@ -194,7 +194,7 @@ public class WhisperGGML {
             }
         }
 
-        Log.d(TAG, "[VOICE] Returning final result: \"" + result + "\"");
+        Log.d(TAG, "[VOICE] Returning final result, length " + result.length());
         return result;
     }
     

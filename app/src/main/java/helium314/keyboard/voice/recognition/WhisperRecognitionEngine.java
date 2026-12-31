@@ -151,6 +151,8 @@ public class WhisperRecognitionEngine implements VoiceRecognitionEngine {
     
     @Override
     public void recognize(float[] audioData, String languageHint) {
+        // results always go to the listener that was set when the recognition was started, also when they are late
+        final RecognitionListener listener = this.listener;
         Log.d(TAG, "[VOICE] ===== WhisperRecognitionEngine.recognize() =====");
         Log.d(TAG, "[VOICE] Audio data length: " + audioData.length + " samples");
         Log.d(TAG, "[VOICE] Raw language hint: " + languageHint);
@@ -231,7 +233,7 @@ public class WhisperRecognitionEngine implements VoiceRecognitionEngine {
             try {
                 // Set up partial result callback
                 whisperInstance.setPartialResultCallback(text -> {
-                    Log.d(TAG, "[VOICE] Partial result: \"" + text + "\"");
+                    Log.d(TAG, "[VOICE] Partial result, length " + text.length());
                     if (listener != null) {
                         listener.onPartialResult(text);
                     }
@@ -286,7 +288,7 @@ public class WhisperRecognitionEngine implements VoiceRecognitionEngine {
 
                 // Handle result
                 if (result != null && !result.isEmpty()) {
-                    Log.d(TAG, "[VOICE] Recognition result: \"" + result + "\"");
+                    Log.d(TAG, "[VOICE] Recognition result, length " + result.length());
                     Log.d(TAG, "[VOICE] Reporting language as: " + finalPrimaryLanguage);
                     if (listener != null) {
                         // Return the primary language for consistency

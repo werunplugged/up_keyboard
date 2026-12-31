@@ -12,13 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.common.Links
 import helium314.keyboard.latin.utils.DictionaryInfoUtils
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.getActivity
-import helium314.keyboard.latin.utils.htmlToAnnotated
 import helium314.keyboard.latin.utils.prefs
-import helium314.keyboard.latin.utils.withHtmlLink
 import helium314.keyboard.settings.Setting
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.dialogs.InfoDialog
@@ -86,10 +83,10 @@ fun SwitchPreferenceWithEmojiDictWarning(setting: Setting, default: Boolean) {
     val hasEmojiDict = DictionaryInfoUtils.getLocalesWithEmojiDicts(context).isNotEmpty()
     SwitchPreference(setting, default && hasEmojiDict) { showWarningDialog = it && !hasEmojiDict }
     if (showWarningDialog) {
-        // emoji_dictionary_required contains "%s" since we didn't supply a formatArg
-        val link = stringResource(R.string.dictionary_link_text).withHtmlLink(Links.DICTIONARY_URL + Links.DICTIONARY_DOWNLOAD_SUFFIX.replace("raw", "src")
-            + Links.DICTIONARY_EMOJI_CLDR_SUFFIX)
-        val message = stringResource(R.string.emoji_dictionary_required, link)
-        InfoDialog(message.htmlToAnnotated(), onDismissRequest = { showWarningDialog = false })
+        // only use the first part, the rest is about downloading dictionaries from the HeliBoard project, which we don't link to
+        var message = stringResource(R.string.emoji_dictionary_required).substringBefore("\n\n")
+        if ("%s" in message) // some translations don't have separate paragraphs
+            message = message.substringBefore(". ") + "."
+        InfoDialog(message, onDismissRequest = { showWarningDialog = false })
     }
 }

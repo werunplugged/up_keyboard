@@ -7,12 +7,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.core.content.edit
-import helium314.keyboard.compat.locale
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.common.Links
-import helium314.keyboard.latin.common.LocaleUtils
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
@@ -46,60 +42,16 @@ fun MissingDictionaryDialog(onDismissRequest: () -> Unit, locale: Locale) {
         onDismissRequest()
         return
     }
-    val availableDicts = createDictionaryTextAnnotated(locale)
-    val repositoryLink = stringResource(R.string.dictionary_link_text).withHtmlLink(Links.DICTIONARY_URL)
-    val dictUrl = "${Links.DICTIONARY_URL}${Links.DICTIONARY_DOWNLOAD_SUFFIX}dictionaries/main_$locale.dict"
-    val dictionaryLink = stringResource(R.string.dictionary_link_text).withHtmlLink(dictUrl)
-    val message = stringResource(R.string.no_dictionary_message, repositoryLink, locale.toString(), dictionaryLink)
-    var annotatedString = message.htmlToAnnotated()
-    if (availableDicts.isNotEmpty())
-        annotatedString += AnnotatedString("\n") + availableDicts
+    // the rest of the message is about downloading dictionaries from the HeliBoard project, which we don't link to
+    val message = stringResource(R.string.no_dictionary_message).substringBefore("<br>").trim()
 
     ConfirmationDialog(
         onDismissRequest = onDismissRequest,
         cancelButtonText = stringResource(R.string.dialog_close),
         onConfirmed = { prefs.edit { putBoolean(Settings.PREF_DONT_SHOW_MISSING_DICTIONARY_DIALOG, true) } },
         confirmButtonText = stringResource(R.string.no_dictionary_dont_show_again_button),
-        content = { Text(annotatedString) }
+        content = { Text(message) }
     )
-}
-
-/** if dictionaries for [locale] or language are available returns links to them */
-@Composable
-fun createDictionaryTextAnnotated(locale: Locale): AnnotatedString {
-    val context = LocalContext.current
-    val knownDicts = getKnownDictionariesForLocale(locale, context)
-    if (knownDicts.isEmpty()) return AnnotatedString("")
-    val knownDictLinks = knownDicts.map { (name, link) ->
-        "<li>${name.withHtmlLink(link)}</li>"
-    }
-    return "<ul>${knownDictLinks.joinToString("\n")}</ul>".htmlToAnnotated()
-}
-
-/** returns a pair of dictionary description and link for each dictionary  */
-fun getKnownDictionariesForLocale(locale: Locale, context: Context): List<Pair<String, String>> {
-    val knownDicts = mutableListOf<Pair<String, String>>()
-    context.assets.open("dictionaries_in_dict_repo.csv").reader().forEachLine {
-        if (it.isBlank()) return@forEachLine
-        val (type, localeString, experimental) = it.split(",")
-        // we use a locale string here because that's in the dictionaries repo
-        // ideally the repo would switch to language tag, but not sure how this is handled in the dictionary header
-        // further, the dicts in the dictionaries repo should be compatible with other AOSP-based keyboards
-        val dictLocale = localeString.constructLocale()
-        if (LocaleUtils.getMatchLevel(locale, dictLocale) < LocaleUtils.LOCALE_GOOD_MATCH) return@forEachLine
-        val rawDictString = "$type: ${dictLocale.getDisplayName(context.resources.configuration.locale())}"
-        val dictString = if (experimental != "exp") rawDictString
-            else context.getString(R.string.available_dictionary_experimental, rawDictString)
-        val dictLinkSuffix = when (experimental) {
-            "cldr" -> Links.DICTIONARY_EMOJI_CLDR_SUFFIX
-            "exp"  -> Links.DICTIONARY_EXPERIMENTAL_SUFFIX
-            else   -> Links.DICTIONARY_NORMAL_SUFFIX
-        }
-        val dictBaseUrl = Links.DICTIONARY_URL + Links.DICTIONARY_DOWNLOAD_SUFFIX + dictLinkSuffix
-        val dictLink = dictBaseUrl + type + "_" + localeString.lowercase() + ".dict"
-        knownDicts.add(dictString to dictLink)
-    }
-    return knownDicts
 }
 
 fun cleanUnusedMainDicts(context: Context) {

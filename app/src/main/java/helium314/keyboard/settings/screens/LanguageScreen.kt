@@ -339,6 +339,7 @@ fun LanguageScreen(
 
 // Check if dictionaries are available for a locale
 private fun dictsAvailable(locale: Locale, context: Context): Boolean {
+    if (locale.language == SubtypeLocaleUtils.NO_LANGUAGE) return true // incorrect, but we don't want to show the dialog for "no language"
     val (dicts, hasInternal) = getUserAndInternalDictionaries(context, locale)
     return hasInternal || dicts.isNotEmpty()
 }
@@ -350,8 +351,12 @@ private data class LanguageItem(
 
 // Helper function for manual mode: sorts all available subtypes by priority
 private fun getSortedSubtypes(context: Context): List<InputMethodSubtype> {
-    val systemLocales = SubtypeSettings.getSystemLocales()
-    val enabledSubtypes = SubtypeSettings.getEnabledSubtypes(fallback = true)
+    val availableSubtypes = SubtypeSettings.getAllAvailableSubtypes()
+    val availableLocales = availableSubtypes.mapTo(HashSet()) { it.locale() }
+    val systemLocales = SubtypeSettings.getSystemLocales().map {
+        LocaleUtils.getBestMatch(it, availableLocales) { st -> st }
+    }
+    val enabledSubtypes = SubtypeSettings.getEnabledSubtypes(true)
     val localesWithDictionary = DictionaryInfoUtils.getCacheDirectories(context).mapNotNull { dir ->
         if (!dir.isDirectory)
             return@mapNotNull null
@@ -369,7 +374,7 @@ private fun getSortedSubtypes(context: Context): List<InputMethodSubtype> {
     val subtypeSortComparator = compareBy<InputMethodSubtype>(
         { it !in enabledSubtypes },
         { it.locale() !in localesWithDictionary },
-        { it.locale() !in systemLocales},
+        { it.locale() !in systemLocales },
         { !(SubtypeSettings.isAdditionalSubtype(it) && !isDefaultSubtype(it) ) },
         {
             @Suppress("DEPRECATION")
@@ -378,7 +383,7 @@ private fun getSortedSubtypes(context: Context): List<InputMethodSubtype> {
         },
         { it.displayName() }
     )
-    return SubtypeSettings.getAllAvailableSubtypes().sortedWith(subtypeSortComparator)
+    return availableSubtypes.sortedWith(subtypeSortComparator)
 }
 
 @Preview

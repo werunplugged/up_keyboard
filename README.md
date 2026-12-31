@@ -8,9 +8,9 @@ Like its predecessor, UP Keyboard does not use internet permission and operates 
 
 - [Key Features (Unplugged Additions)](#key-features-unplugged-additions)
 - [Core Features (Inherited from HeliBoard)](#core-features-inherited-from-heliboard)
+- [Building and Versions](#building-and-versions)
 - [Contributing](#contributing-)
    * [Reporting Issues](#reporting-issues)
-   * [Translations](#translations)
    * [To Community Creation](#to-community)
    * [Code Contribution](CONTRIBUTING.md)
 - [License](#license)
@@ -51,7 +51,7 @@ UP Keyboard builds upon HeliBoard with the following major enhancements:
     <li>can follow the system's day/night setting on Android 10+ (and on some versions of Android 9)</li>
     <li>can follow dynamic colors for Android 12+</li>
   </ul>
-  <li>Customize keyboard <a href="https://github.com/Helium314/HeliBoard/blob/main/layouts.md">layouts</a> (only available when disabling <i>use system languages</i>)</li>
+  <li>Customize keyboard <a href="layouts.md">layouts</a> (only available when disabling <i>use system languages</i>)</li>
   <li>Customize special layouts, like symbols, number,  or functional key layout</li>
   <li>Multilingual typing</li>
   <li>Glide typing (<i>only with closed source library</i> ☹️)</li>
@@ -66,7 +66,24 @@ UP Keyboard builds upon HeliBoard with the following major enhancements:
   <li>Backup and restore your settings and learned word / history data</li>
 </ul>
 
-For more information about HeliBoard's core features, including FAQ and detailed documentation, please visit the [HeliBoard wiki](https://github.com/Helium314/HeliBoard/wiki)
+# Building and Versions
+
+To build locally you need JDK 21, Android SDK 36, NDK 28.0.13004108 and [Git LFS](https://git-lfs.com) (the voice models are LFS files, run `git lfs pull` if they are missing):
+
+```
+./gradlew :app:assembleDebug
+```
+
+Add `-PincludeMultilingualVoice=true` to include the large multilingual voice model. Without it, voice input works in English only.
+
+## Versions
+Versions are `17.<minor>.<patch>` (major version 17 in all Unplugged apps):
+
+- Development happens on a version branch `v17.<odd minor>.0`, e.g. `v17.1.0`, opened from `main`. Feature branches (`UNP-<ticket>-<title>`) open from it, and their pull requests go back into it, not into `main`. The patch is the number of the automatic build, so it can skip numbers.
+- A release is the version branch merged into `main` with the next even minor, e.g. `v17.1.0` is released as `17.2.0`. Set `versionName` in `app/build.gradle.kts` before the merge.
+- The `versionCode` of a release is a time in epoch seconds, set by the automatic build and never by hand, so an older build can't be released over a newer one. The `versionCode` in `app/build.gradle.kts` is only for local builds.
+- The automatic build is not set up in this repository yet. Until it is, every build, including a release build, gets the `versionName` and `versionCode` from `app/build.gradle.kts` as they are.
+- After merging a new HeliBoard version, raise `UPSTREAM_VERSION_CODE` in `AppUpgrade.kt` to HeliBoard's `versionCode`. Otherwise its settings upgrades don't run.
 
 # Contributing ❤
 
@@ -74,45 +91,18 @@ UP Keyboard is a fork of HeliBoard with Unplugged-specific enhancements. We welc
 
 ## Reporting Issues
 
-Whether you encountered a bug, or want to see a new feature in UP Keyboard, you can contribute to the project. Your help is always welcome!
-
-**For UP Keyboard specific features** (voice recognition, Unplugged-specific improvements):
-- Please open issues in this repository
-
-**For core keyboard functionality** inherited from HeliBoard:
-- Consider reporting to the [upstream HeliBoard project](https://github.com/Helium314/HeliBoard/issues) so all users can benefit
-
-Before opening a new issue, be sure to check the following:
- - **Does the issue already exist?** Make sure a similar issue has not been reported by browsing existing issues. Please search open and closed issues.
- - **Is the issue still relevant?** Make sure your issue is not already fixed in the latest version.
- - **Is it a single topic?** If you want to suggest multiple things, open multiple issues.
- - **Did you use the issue template?** It is important to make life of our kind contributors easier by avoiding issues that miss key information to their resolution.
-
-Note that issues that ignore part of the issue template will likely get treated with very low priority, as often they are needlessly hard to read or understand (e.g. huge screenshots, not providing a proper description, or addressing multiple topics). Blatant violation of the guidelines may result in the issue getting closed.
-
-If you're interested, you can read the following useful text about effective bug reporting (a bit longer read): https://www.chiark.greenend.org.uk/~sgtatham/bugs.html
-
-## Translations
-Translations can be added using [Weblate](https://translate.codeberg.org/projects/heliboard/). You will need an account to update translations and add languages. Add the language you want to translate to in Languages -> Manage translated languages in the top menu bar.
-Updating translations in a PR will not be accepted, as it may cause conflicts with Weblate translations.
-
-Some notes on translations
-* when translating metadata, translating the changelogs is rather useless. It's available as it was requested by translators.
-* the `hidden_features_message` is horrible to translate with Weblate, and serves little benefit as it's just a copy of what's already in the wiki: https://github.com/Helium314/HeliBoard/wiki/Hidden-functionality. It's been made available in the app on user request/contribution.
+Please report bugs and request features through the Unplugged support app.
 
 ## To Community
 You can share your themes, layouts and dictionaries with other people:
 * Themes can be saved and loaded using the menu on top-right in the _adjust colors_ screen
-  * You can share custom colors in a separate [discussion section](https://github.com/Helium314/HeliBoard/discussions/categories/custom-colors)
 * Custom keyboard layouts are text files whose content you can edit, copy and share
   * this applies to main keyboard layouts and to special layouts adjustable in advanced settings
   * see [layouts.md](layouts.md) for details
-  * You can share custom layouts in a separate [discussion section](https://github.com/Helium314/HeliBoard/discussions/categories/custom-layout)
 * Creating dictionaries is a little more work
   * first you will need a wordlist, as described [here](https://codeberg.org/Helium314/aosp-dictionaries/src/branch/main/wordlists/sample.combined) and in the repository readme
   * the you need to compile the dictionary using [external tools](https://github.com/remi0s/aosp-dictionary-tools)
   * the resulting file (and ideally the wordlist too) can be shared with other users
-  * note that there will not be any further dictionaries added to this app, but you can add dictionaries to the [dictionaries repository](https://codeberg.org/Helium314/aosp-dictionaries)
 
 ## Code Contribution
 See [Contribution Guidelines](CONTRIBUTING.md)
@@ -124,6 +114,8 @@ UP Keyboard (as a fork of HeliBoard, which is itself a fork of OpenBoard) is lic
  > Permissions of this strong copyleft license are conditioned on making available complete source code of licensed works and modifications, which include larger works using a licensed work, under the same license. Copyright and license notices must be preserved. Contributors provide an express grant of patent rights.
 
 See repo's [LICENSE](/LICENSE) file.
+
+The app shows the required notices under About → Open-source license. The texts are in `app/src/main/assets/licenses`. When adding a library, model, dictionary, font or other third-party work, add it to `notices.txt` there. Don't remove the credits, the warranty notice or the source code address, the GPL requires them.
 
 Since the app is based on Apache 2.0 licensed AOSP Keyboard, an [Apache 2.0](LICENSE-Apache-2.0) license file is provided.
 The icon is licensed under [Creative Commons BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). A [license file](LICENSE-CC-BY-SA-4.0) is also included.

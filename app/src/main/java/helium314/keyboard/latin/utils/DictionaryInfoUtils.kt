@@ -66,7 +66,7 @@ object DictionaryInfoUtils {
 
     // we cache the extracted dictionaries in filesDir, because actual cache might be cleared at
     // any time, and we can't permanently check whether the dictionary still exists
-    fun getWordListCacheDirectory(context: Context): String = context.filesDir.toString() + File.separator + "dicts"
+    fun getWordListCacheDirectory(context: Context): String = context.filesDir?.toString() + File.separator + "dicts"
 
     /** Reverse escaping done by replaceFileNameDangerousCharacters. */
     fun getWordListIdFromFileName(fname: String): String {
@@ -118,19 +118,32 @@ object DictionaryInfoUtils {
      * does not appear when one is bundled.
      */
     @JvmStatic
-    fun hasEmojiDictForLocale(locale: Locale, context: Context): Boolean {
-        if (getCachedDictForLocaleAndType(locale, Dictionary.TYPE_EMOJI, context) != null)
-            return true
-        val emojiAssets = getAssetsDictionaryList(context)?.filter { it.startsWith("${Dictionary.TYPE_EMOJI}_") }
-            ?: return false
-        return LocaleUtils.getBestMatch(locale, emojiAssets) {
-            extractLocaleFromAssetsDictionaryFile(it)
-        } != null
-    }
+    fun hasEmojiDictForLocale(locale: Locale, context: Context): Boolean =
+        getCachedDictForLocaleAndType(locale, Dictionary.TYPE_EMOJI, context) != null
+                || getEmojiAssetForLocale(locale, context) != null
 
     @JvmStatic
     fun getCachedDictForLocaleAndType(locale: Locale, type: String, context: Context): File? =
-        getCachedDictsForLocale(locale, context).firstOrNull { it.name.substringBefore("_") == type }
+        getCachedDictsForLocale(locale, context)
+            .sortedBy { !it.name.endsWith(USER_DICTIONARY_SUFFIX) } // dictionaries added by the user have priority
+            .firstOrNull { getTypeFromFileName(it.name) == type }
+
+    /** dictionary type for user dictionaries (<type>_user.dict), extracted (<type>.dict) and asset (<type>_<locale>.dict) dictionaries */
+    fun getTypeFromFileName(fileName: String) = fileName.substringBefore("_").substringBefore(".")
+
+    /** returns the emoji dictionary for [locale], extracts the one bundled with the app if necessary */
+    @JvmStatic
+    fun getOrExtractEmojiDict(locale: Locale, context: Context): File? {
+        getCachedDictForLocaleAndType(locale, Dictionary.TYPE_EMOJI, context)?.let { return it }
+        val asset = getEmojiAssetForLocale(locale, context) ?: return null
+        return extractAssetsDictionary(asset, locale, context)
+    }
+
+    private fun getEmojiAssetForLocale(locale: Locale, context: Context): String? {
+        val emojiAssets = getAssetsDictionaryList(context)?.filter { getTypeFromFileName(it) == Dictionary.TYPE_EMOJI }
+            ?: return null
+        return LocaleUtils.getBestMatch(locale, emojiAssets) { extractLocaleFromAssetsDictionaryFile(it) }
+    }
 
     fun getCachedDictsForLocale(locale: Locale, context: Context) =
         getCacheDirectoryForLocale(locale, context)?.let { File(it).listFiles() }.orEmpty()
@@ -161,13 +174,18 @@ object DictionaryInfoUtils {
     fun extractAssetsDictionary(dictionaryFileName: String, locale: Locale, context: Context): File? {
         val cacheDir = getCacheDirectoryForLocale(locale, context) ?: return null
         val targetFile = File(cacheDir, "${dictionaryFileName.substringBefore("_")}.dict")
+        // the same dictionary may be loaded from different threads, so make sure nobody sees an incomplete file
+        var tempFile: File? = null
         try {
+            tempFile = File.createTempFile("dictionary", null, context.cacheDir)
             FileUtils.copyStreamToNewFile(
                 context.assets.open(ASSETS_DICTIONARY_FOLDER + File.separator + dictionaryFileName),
-                targetFile
+                tempFile
             )
+            if (!tempFile.renameTo(targetFile)) throw IOException("could not move file to $targetFile")
         } catch (e: IOException) {
             Log.e(TAG, "Could not extract assets dictionary $dictionaryFileName", e)
+            tempFile?.delete()
             return null
         }
         return targetFile
