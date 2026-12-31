@@ -79,11 +79,25 @@ Add `-PincludeMultilingualVoice=true` to include the large multilingual voice mo
 ## Versions
 Versions are `17.<minor>.<patch>` (major version 17 in all Unplugged apps):
 
-- Development happens on a version branch `v17.<odd minor>.0`, e.g. `v17.1.0`, opened from `main`. Feature branches (`UNP-<ticket>-<title>`) open from it, and their pull requests go back into it, not into `main`. The patch is the number of the automatic build, so it can skip numbers.
+- Development happens on a version branch `v17.<odd minor>.0`, e.g. `v17.1.0`, opened from `main`. Feature branches (`UNP-<ticket>-<title>`) open from it, and their pull requests go back into it, not into `main`. The patch is the number of the Jenkins build, so it can skip numbers.
 - A release is the version branch merged into `main` with the next even minor, e.g. `v17.1.0` is released as `17.2.0`. Set `versionName` in `app/build.gradle.kts` before the merge.
-- The `versionCode` of a release is a time in epoch seconds, set by the automatic build and never by hand, so an older build can't be released over a newer one. The `versionCode` in `app/build.gradle.kts` is only for local builds.
-- The automatic build is not set up in this repository yet. Until it is, every build, including a release build, gets the `versionName` and `versionCode` from `app/build.gradle.kts` as they are.
+- The `versionCode` of every Jenkins build is a time in epoch seconds, set by Jenkins and never by hand, so an older build can't be released over a newer one. The `versionCode` in `app/build.gradle.kts` is only for local builds.
 - After merging a new HeliBoard version, raise `UPSTREAM_VERSION_CODE` in `AppUpgrade.kt` to HeliBoard's `versionCode`. Otherwise its settings upgrades don't run.
+
+## Jenkins
+The build is defined in `Jenkinsfile` and `Dockerfile`. The Jenkins job is `Build Android/up_keyboard`.
+
+- `main` and version branches build automatically on every push and are published to JFrog. This includes every merge into a version branch.
+- `UNP-<ticket>-<title>` branches are built by hand: open the branch in Jenkins and use **Build with Parameters**. These builds are not published.
+- The release is signed with the Unplugged app key, not with the platform key.
+- Keep the SDK, build tools and NDK versions in the `Dockerfile` in sync with `app/build.gradle.kts`.
+
+This repository is public, so passwords, tokens and server addresses (JFrog, Vault) must never be in these files. They come from Jenkins.
+
+If the job has to be set up again:
+- Set `VAULT_ADDR` in the properties of the job.
+- Don't build pull requests from forks. They can change the `Jenkinsfile`, and would run with our credentials.
+- Nothing to set up for Git LFS: the release build downloads the voice model itself (`checkVoiceModel`, with the `git-lfs` from the Docker image), and stops if that fails.
 
 # Contributing ❤
 
